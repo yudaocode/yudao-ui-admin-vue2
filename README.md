@@ -9,9 +9,9 @@
 
 ## 🐶 新手必读
 
-* nodejs > 14.17.0
+* Node.js 建议使用 14.17.0 以上版本
 * 演示地址【Vue3 + element-plus】：<http://dashboard-vue3.yudao.iocoder.cn>
-* 演示地址【Vue3 + vben(ant-design-vue)】：<http://dashboard-vben.yudao.iocoder.cn>
+* 演示地址【Vue3 + vben5.0(ant-design-vue)】：<http://dashboard-vben.yudao.iocoder.cn>
 * 演示地址【Vue2 + element-ui】：<http://dashboard.yudao.iocoder.cn>
 * 启动文档：<https://doc.iocoder.cn/quick-start/>
 * 视频教程：<https://doc.iocoder.cn/video/>
@@ -26,11 +26,12 @@
 
 ## 技术栈
 
-| 框架                                                                                 | 说明               | 版本     | 学习指南                                                            |
-|------------------------------------------------------------------------------------|------------------|--------|-----------------------------------------------------------------|
-| [Node](https://nodejs.org/zh-cn/)                                                  | JavaScript 运行时环境 | >= 12  | -                                                               |
-| [Vue](https://cn.vuejs.org/index.html)                                             | JavaScript 框架    | 2.7.14 | [书单](https://www.iocoder.cn/Books/Vue-books-recommended/?yudao) |
-| [Vue Element Admin](https://panjiachen.github.io/vue-element-admin-site/zh/guide/) | 后台前端解决方案         | 2.5.10 |                                                                 |
+| 框架 | 说明 | 版本 |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org/zh-cn/) | JavaScript 运行时环境 | 建议 14.17.0 以上 |
+| [Vue](https://v2.cn.vuejs.org/) | Vue 框架 | 2.7.16 |
+| [Vue CLI](https://cli.vuejs.org/zh/) | 开发与构建工具 | 4.5.18 |
+| [Element UI](https://element.eleme.cn/#/zh-CN) | UI 组件库 | 2.15.14 |
 
 ## 🔥 后端架构
 
@@ -46,13 +47,13 @@
 
 ## 内置功能
 
-系统内置多种多种业务功能，可以用于快速你的业务系统：
+系统内置多种业务功能，方便快速搭建业务系统。
 
 ![功能分层](/.image/common/ruoyi-vue-pro-biz.png)
 
 * 通用模块（必选）：系统功能、基础设施
 * 通用模块（可选）：工作流程、支付系统、数据报表、会员中心
-* 业务系统（按需）：Mall 电子商城、ERP 企业资源计划系统、WMS 仓库管理系统、CRM 客户关系管理、CMS 内容管理系统、MES 执行制造系统、HRM 人力资源管理、FMS 财务管理、PMS 项目管理、OA 办公自动化、AI 大模型平台、IoT 物联网系统、IM 即时通讯系统、Mobile 手机移动端、Report 数据大屏
+* 业务系统（按需）：Mall 电子商城、ERP 企业资源计划系统、WMS 仓库管理系统、CRM 客户关系管理、CMS 内容管理系统、MES 执行制造系统、HRM 人力资源管理、FMS 财务管理、PMS 项目管理、OA 办公自动化、AI Agent 平台、IoT 物联网系统、IM 即时通讯系统、Mobile 手机移动端、Report 数据大屏
 
 ### 系统功能
 
@@ -67,7 +68,7 @@
 | 🚀  | 租户管理  | 配置系统租户，支持 SaaS 场景下的多租户功能        |
 | 🚀  | 租户套餐  | 配置租户套餐，自定每个租户的菜单、操作、按钮的权限       |
 |     | 字典管理  | 对系统中经常使用的一些较为固定的数据进行维护          |
-| 🚀  | 短信管理  | 短信渠道、短息模板、短信日志，对接阿里云、腾讯云等主流短信平台 |
+| 🚀  | 短信管理  | 短信渠道、短信模板、短信日志，对接阿里云、腾讯云等主流短信平台 |
 | 🚀  | 邮件管理  | 邮箱账号、邮件模版、邮件发送日志，支持所有邮件平台       |
 | 🚀  | 站内信   | 系统内的消息通知，提供站内信模版、站内信消息          |
 | 🚀  | 操作日志  | 系统正常操作日志记录和查询，集成 Swagger 生成日志内容 |
@@ -187,6 +188,16 @@
 
 ![功能图](/.image/common/mall-preview.png)
 
+### 会员中心
+
+|     | 功能   | 描述                               |
+|-----|------|----------------------------------|
+| 🚀  | 会员管理 | 会员是 C 端的消费者，该功能用于会员的搜索与管理        |
+| 🚀  | 会员标签 | 对会员的标签进行创建、查询、修改、删除等操作           |
+| 🚀  | 会员等级 | 对会员的等级、成长值进行管理，可用于订单折扣等会员权益      |
+| 🚀  | 会员分组 | 对会员进行分组，用于用户画像、内容推送等运营手段         |
+| 🚀  | 积分签到 | 回馈给签到、消费等行为的积分，会员可订单抵现、积分兑换等途径消耗 |
+
 ### ERP 系统
 
 演示地址：<https://doc.iocoder.cn/erp-preview/>
@@ -213,7 +224,7 @@
 
 ![功能图](/.image/common/mes-feature.png)
 
-![功能图](/.image/common/mes-preview.png)
+![预览图](/.image/common/mes-preview.png)
 
 ### HRM 人力资源管理系统
 
@@ -247,13 +258,17 @@
 
 ![预览图](/.image/common/oa-preview.png)
 
-### AI 大模型
+### AI Agent 平台
 
 演示地址：<https://doc.iocoder.cn/ai-preview/>
 
-![功能图](/.image/common/ai-feature.png)
+技术架构：AI Agent 可选用 Spring AI、LangChain4j 或 AgentScope，AI 工作流统一基于 LangGraph4j 构建。
 
-![功能图](/.image/common/ai-preview.gif)
+![AI Agent 平台功能图](/.image/common/ai-feature.png)
+
+| AI Agent | AI 工作流 | AI 创意坊 |
+| :---: | :---: | :---: |
+| [![Agent 能力配置](/.image/common/ai-agent.png)](/.image/common/ai-agent.png) | [![工作流画布编排](/.image/common/ai-workflow.png)](/.image/common/ai-workflow.png) | [![短剧制作画布](/.image/common/ai-drama.png)](/.image/common/ai-drama.png) |
 
 ### IoT 物联网
 
