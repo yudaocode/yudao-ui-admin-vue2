@@ -249,7 +249,7 @@ export default {
       }
     },
     handleSegment(id) {
-      this.$router.push({ name: 'AiKnowledgeSegment', query: { documentId: id }})
+      this.$router.push({ name: 'AiKnowledgeChunk', query: { documentId: id }})
     }
   }
 }

@@ -1,3 +1,4 @@
+import { getTenantEnable } from '@/utils/ruoyi'
 import request from '@/utils/request'
 import { getAccessToken, getTenantId, getVisitTenantId } from '@/utils/auth'
 
@@ -13,15 +14,15 @@ function getStreamHeaders() {
   const tenantId = getTenantId()
   const visitTenantId = getVisitTenantId()
   if (accessToken) headers.Authorization = 'Bearer ' + accessToken
-  if (tenantId) headers['tenant-id'] = tenantId
-  if (accessToken && visitTenantId) headers['visit-tenant-id'] = visitTenantId
+  if (getTenantEnable() && tenantId) headers['tenant-id'] = tenantId
+  if (getTenantEnable() && accessToken && visitTenantId) headers['visit-tenant-id'] = visitTenantId
   return headers
 }
 
 function parseEventBlock(block) {
   const event = { data: '', event: '', id: '', retry: undefined }
   const data = []
-  block.split('\n').forEach(line => {
+  block.split('\n').forEach((line) => {
     if (!line || line.charAt(0) === ':') return
     const separator = line.indexOf(':')
     const field = separator === -1 ? line : line.slice(0, separator)
@@ -37,6 +38,7 @@ function parseEventBlock(block) {
 }
 
 async function generateMindMap({ data, onClose, onMessage, onError, ctrl }) {
+  let reader
   const controller = ctrl || new AbortController()
   try {
     const response = await fetch(getStreamUrl(), {
@@ -45,14 +47,15 @@ async function generateMindMap({ data, onClose, onMessage, onError, ctrl }) {
       body: JSON.stringify(data),
       signal: controller.signal
     })
-    if (!response.ok) {
-      throw new Error('生成思维导图失败，HTTP ' + response.status)
+    if (!response.ok || !/^text\/event-stream/i.test(response.headers.get('content-type') || '')) {
+      const body = await response.json().catch(() => null)
+      throw new Error(body?.msg || '生成思维导图失败，HTTP ' + response.status)
     }
     if (!response.body || !response.body.getReader) {
       throw new Error('当前浏览器不支持流式响应')
     }
 
-    const reader = response.body.getReader()
+    reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
     let streamDone = false
@@ -75,6 +78,8 @@ async function generateMindMap({ data, onClose, onMessage, onError, ctrl }) {
     if (controller.signal.aborted) return
     if (onError) onError(error)
     throw error
+  } finally {
+    if (reader) await reader.cancel().catch(() => {})
   }
 }
 

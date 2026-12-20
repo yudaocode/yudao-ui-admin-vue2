@@ -85,6 +85,15 @@ module.exports = {
     ],
   },
   chainWebpack(config) {
+    // Webpack 4 无法解析 Three.js 和 Mediabunny 的新语法
+    config.module.rule('director').test(/\.m?js$/).include.add(resolve('node_modules/three/build'))
+      .add(resolve('node_modules/mediabunny/dist/bundles')).end()
+      .use('babel-loader').loader('babel-loader').options({
+        configFile: false,
+        babelrc: false,
+        presets: [['@babel/preset-env', { targets: { chrome: '75' }, modules: false }]]
+      })
+
     // AJ 报表通过浏览器加载外部 ESM，避免开发环境将 import(url) 转为 require
     config.module.rule('js').exclude.add(resolve('src/views/report/ajreport/document/utils/browser-import.js'))
 

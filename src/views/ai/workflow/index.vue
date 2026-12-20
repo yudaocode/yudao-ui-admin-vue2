@@ -1,24 +1,12 @@
 <template>
-  <div class="app-container ai-workflow-page">
+  <div class="app-container">
     <el-form
       ref="queryForm"
       :model="queryParams"
       :inline="true"
       size="small"
-      label-width="68px"
       @submit.native.prevent
     >
-      <el-form-item
-        label="流程标识"
-        prop="code"
-      >
-        <el-input
-          v-model="queryParams.code"
-          clearable
-          placeholder="请输入流程标识"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
       <el-form-item
         label="流程名称"
         prop="name"
@@ -26,64 +14,36 @@
         <el-input
           v-model="queryParams.name"
           clearable
-          placeholder="请输入流程名称"
           @keyup.enter.native="handleQuery"
         />
       </el-form-item>
-      <el-form-item
-        label="状态"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          clearable
-          placeholder="状态"
-        >
-          <el-option
-            v-for="dict in statusOptions"
-            :key="dict.value"
-            :label="dict.label"
-            :value="Number(dict.value)"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        label="创建时间"
-        prop="createTime"
-      >
-        <el-date-picker
-          v-model="queryParams.createTime"
-          type="daterange"
-          value-format="yyyy-MM-dd HH:mm:ss"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :default-time="['00:00:00', '23:59:59']"
-          clearable
-        />
-      </el-form-item>
       <el-form-item>
+        <el-button
+          v-if="scope === 'my'"
+          v-hasPermi="['ai:workflow:create']"
+          type="primary"
+          icon="el-icon-plus"
+          @click="openForm('create')"
+        >
+          新增
+        </el-button>
         <el-button
           type="primary"
           icon="el-icon-search"
           @click="handleQuery"
         >搜索</el-button>
         <el-button
+          v-if="scope === 'my'"
+          @click="$router.push({ name: 'AiWorkflowMarket' })"
+        >
+          工作流广场
+        </el-button>
+        <el-button
           icon="el-icon-refresh"
           @click="resetQuery"
         >重置</el-button>
-        <el-button
-          v-hasPermi="['ai:workflow:create']"
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          @click="openForm('create')"
-        >
-          新增
-        </el-button>
       </el-form-item>
     </el-form>
-
     <el-table
       v-loading="loading"
       :data="list"
@@ -92,71 +52,140 @@
     >
       <el-table-column
         label="编号"
-        align="center"
         prop="id"
+        min-width="175"
+        show-overflow-tooltip
       />
       <el-table-column
-        label="流程标识"
-        align="center"
-        prop="code"
-      />
-      <el-table-column
-        label="流程名称"
-        align="center"
+        label="名称"
         prop="name"
+        min-width="180"
+      />
+
+      <el-table-column
+        label="标识"
+        prop="code"
+        min-width="120"
       />
       <el-table-column
-        label="创建时间"
-        align="center"
-        prop="createTime"
-        width="180"
-      >
-        <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
-      </el-table-column>
-      <el-table-column
-        label="备注"
-        align="center"
-        prop="remark"
+        label="创建人"
+        prop="userNickname"
+        min-width="100"
       />
       <el-table-column
-        label="状态"
-        align="center"
-        prop="status"
+        label="版本"
+        width="100"
       >
-        <template slot-scope="scope">
-          <dict-tag
-            :type="DICT_TYPE.COMMON_STATUS"
-            :value="scope.row.status"
-          />
-        </template>
+        <template slot-scope="{ row }">{{ row.version ? 'V' + row.version : '未发布' }}</template>
       </el-table-column>
       <el-table-column
         label="操作"
-        align="center"
+        width="390"
         fixed="right"
-        width="150"
       >
-        <template slot-scope="scope">
-          <el-button
-            v-hasPermi="['ai:workflow:update']"
-            type="text"
-            size="mini"
-            @click="openForm('update', scope.row.id)"
-          >
-            修改
-          </el-button>
-          <el-button
-            v-hasPermi="['ai:workflow:delete']"
-            type="text"
-            size="mini"
-            @click="handleDelete(scope.row.id)"
-          >
-            删除
-          </el-button>
+        <template slot-scope="{ row }">
+          <template v-if="scope === 'my'">
+            <el-button
+              v-hasPermi="['ai:workflow:update']"
+              type="text"
+              @click="openForm('update', row.id)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-hasPermi="['ai:workflow:update']"
+              type="text"
+              @click="publish(row)"
+            >发布</el-button>
+            <el-button
+              v-hasPermi="['ai:workflow:delete']"
+              type="text"
+              @click="handleDelete(row.id)"
+            >
+              删除
+            </el-button>
+          </template>
+          <template v-if="scope !== 'manager'">
+            <el-button
+              v-hasPermi="['ai:workflow:create']"
+              type="text"
+              @click="openForm('copy', row.id)"
+            >
+              复制
+            </el-button>
+            <el-button
+              v-if="row.version && row.status === 0"
+              v-hasPermi="['ai:workflow:test']"
+              type="text"
+              @click="run(row)"
+            >
+              运行
+            </el-button>
+          </template>
+          <template v-if="scope !== 'market'">
+            <el-button
+              v-hasPermi="['ai:workflow:query']"
+              type="text"
+              @click="versionsOf(row)"
+            >
+              历史版本
+            </el-button>
+            <el-button
+              v-hasPermi="['ai:workflow:query']"
+              type="text"
+              @click="records(row.id)"
+            >
+              运行记录
+            </el-button>
+            <el-button
+              v-if="row.version && (scope === 'my' || row.publicStatus)"
+              v-hasPermi="['ai:workflow:update']"
+              type="text"
+              @click="toggle(row)"
+            >
+              {{ row.publicStatus ? '下架' : '公开' }}
+            </el-button>
+          </template>
         </template>
       </el-table-column>
     </el-table>
-
+    <el-dialog
+      title="历史版本"
+      :visible.sync="visible"
+      append-to-body
+    >
+      <el-table :data="versions">
+        <el-table-column
+          label="版本"
+          prop="version"
+        />
+        <el-table-column
+          label="发布说明"
+          prop="remark"
+        />
+        <el-table-column
+          label="发布人"
+          prop="creatorNickname"
+        />
+        <el-table-column label="操作">
+          <template slot-scope="{ row }">
+            <el-button
+              type="text"
+              @click="snapshot = row.graph"
+            >查看</el-button>
+            <el-button
+              v-if="scope === 'my'"
+              v-hasPermi="['ai:workflow:update']"
+              type="text"
+              @click="restore(row)"
+            >
+              恢复
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pre style="white-space: pre-wrap; overflow-wrap: anywhere">{{ snapshot }}</pre>
+    </el-dialog>
     <Pagination
       v-show="total > 0"
       :total="total"
@@ -166,77 +195,155 @@
     />
   </div>
 </template>
-
 <script>
-import { DICT_TYPE, getDictDatas } from '@/utils/dict'
-import { getWorkflowPage, deleteWorkflow } from '@/api/ai/workflow'
-
+import {
+  getWorkflowPage,
+  deleteWorkflow,
+  getWorkflow,
+  validateWorkflow,
+  publishWorkflow,
+  getWorkflowVersions,
+  getWorkflowVersionGraph,
+  restoreWorkflowVersion,
+  updateWorkflowPublicStatus
+} from '@/api/ai/workflow'
+import { WorkflowRunApi } from '@/api/ai/workflow/run'
 export default {
   name: 'AiWorkflow',
+  props: { scope: { type: String, default: 'my' }},
   data() {
     return {
-      DICT_TYPE,
-      loading: true,
+      loading: false,
+      visible: false,
+      versions: [],
+      snapshot: '',
       list: [],
       total: 0,
-      statusOptions: getDictDatas(DICT_TYPE.COMMON_STATUS),
-      queryParams: {
-        pageNo: 1,
-        pageSize: 10,
-        code: '',
-        name: '',
-        status: undefined,
-        createTime: []
-      }
+      queryParams: { pageNo: 1, pageSize: 10, name: undefined }
+    }
+  },
+  deactivated() {
+    this.needsRefresh = true
+  },
+  activated() {
+    if (this.needsRefresh) {
+      this.needsRefresh = false
+      this.getList()
     }
   },
   created() {
     this.getList()
   },
   methods: {
-    async getList() {
+    getList() {
       this.loading = true
-      try {
-        const response = await getWorkflowPage(this.queryParams)
-        const data = response.data
-        this.list = data.list
-        this.total = data.total
-      } finally {
-        this.loading = false
-      }
+      return getWorkflowPage(this.queryParams, this.scope)
+        .then((res) => {
+          const data = res.data || {}
+          this.list = data.list || data.records || []
+          this.total = data.total || 0
+        })
+        .finally(() => {
+          this.loading = false
+        })
     },
     handleQuery() {
       this.queryParams.pageNo = 1
       this.getList()
     },
     resetQuery() {
-      this.resetForm('queryForm')
+      this.$refs.queryForm.resetFields()
       this.handleQuery()
     },
-    async handleDelete(id) {
-      try {
-        await this.$modal.confirm('确认删除该工作流吗？')
-        await deleteWorkflow(id)
-        this.$modal.msgSuccess('删除成功')
-        await this.getList()
-      } catch (error) {
-        // 用户取消删除时不提示错误
-      }
-    },
     openForm(type, id) {
-      if (type === 'create') return this.$router.push({ name: 'AiWorkflowCreate' })
-      return this.$router.push({
-        name: 'AiWorkflowUpdate',
-        params: { id, type }
-      })
+      this.$router.push(
+        id ? { name: 'AiWorkflowUpdate', params: { type, id }} : { name: 'AiWorkflowCreate' }
+      )
+    },
+    records(workflowId) {
+      this.$router.push({ name: 'AiWorkflowRecords', query: { workflowId }})
+    },
+    async run(row) {
+      const { data } = await getWorkflowVersionGraph(row.id)
+      if (!data) return this.$message.warning('尚未发布工作流')
+      let start
+      try {
+        start = JSON.parse(data).nodes.find((item) => item.type === 'start')
+      } catch {
+        return this.$message.warning('工作流定义格式错误')
+      }
+      if (!start) return this.$message.warning('缺少开始节点')
+      const fields = (start?.data?.config?.parameters || []).filter((item) => item?.name?.trim())
+      const input = await this.$prompt('请输入运行参数（JSON 对象）', '运行工作流', {
+        inputType: 'textarea',
+        inputValue: JSON.stringify(Object.fromEntries(fields.map((field) => [field.name.trim(), ''])))
+      }).catch(() => null)
+      if (!input) return
+      let inputs
+      try {
+        inputs = JSON.parse(input.value)
+      } catch (e) {
+        return this.$message.warning('参数不是有效 JSON')
+      }
+      if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) {
+        return this.$message.warning('请输入 JSON 对象')
+      }
+      if (fields.some((field) => field.required && !String(inputs[field.name.trim()] ?? '').trim())) {
+        return this.$message.warning('必填参数不能为空')
+      }
+      await WorkflowRunApi.createWorkflowRun({ workflowId: row.id, inputs })
+      this.records(row.id)
+    },
+    async publish(row) {
+      const { data } = await getWorkflow(row.id)
+      const { data: check } = await validateWorkflow({ graph: data.graph })
+      if (!check.valid) return this.$message.warning(check.errors.map((e) => e.message).join('；'))
+      const input = await this.$prompt('请输入发布说明', '发布工作流').catch(() => null)
+      if (!input) return
+      await publishWorkflow({ id: row.id, remark: input.value || '' })
+      this.getList()
+    },
+    async toggle(row) {
+      if (
+        !(await this.$modal
+          .confirm(row.publicStatus ? '确认从广场下架？' : '确认公开到广场？')
+          .then(() => true)
+          .catch(() => false))
+      ) {
+        return
+      }
+      await updateWorkflowPublicStatus(row.id, !row.publicStatus)
+      this.getList()
+    },
+    async versionsOf(row) {
+      const { data } = await getWorkflowVersions(row.id)
+      this.versions = data || []
+      this.snapshot = ''
+      this.visible = true
+    },
+    async restore(row) {
+      if (
+        !(await this.$modal
+          .confirm('确认使用此版本覆盖当前草稿？')
+          .then(() => true)
+          .catch(() => false))
+      ) {
+        return
+      }
+      await restoreWorkflowVersion(row.id)
+      this.visible = false
+      this.getList()
+    },
+    handleDelete(id) {
+      this.$modal
+        .confirm('确认删除该数据吗？')
+        .then(() => deleteWorkflow(id))
+        .then(() => {
+          this.$modal.msgSuccess('删除成功')
+          this.getList()
+        })
+        .catch(() => {})
     }
   }
 }
 </script>
-
-<style scoped>
-.ai-workflow-page .el-input,
-.ai-workflow-page .el-select {
-  width: 240px;
-}
-</style>

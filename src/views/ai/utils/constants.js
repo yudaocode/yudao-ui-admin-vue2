@@ -19,7 +19,10 @@ export const AiModelTypeEnum = {
   VOICE: 3,
   VIDEO: 4,
   EMBEDDING: 5,
-  RERANK: 6
+  RERANK: 6,
+  MUSIC: 7,
+  OCR: 8,
+  ASR: 9
 }
 
 // AI 图片生成状态
@@ -31,9 +34,11 @@ export const AiImageStatusEnum = {
 
 // AI 音乐生成状态
 export const AiMusicStatusEnum = {
-  IN_PROGRESS: 10,
-  SUCCESS: 20,
-  FAIL: 30
+  PENDING: 10,
+  IN_PROGRESS: 20,
+  SAVING: 30,
+  SUCCESS: 40,
+  FAIL: 50
 }
 
 // AI 写作类型
@@ -42,14 +47,7 @@ export const AiWriteTypeEnum = {
   REPLY: 2
 }
 
-export const ImageHotWords = [
-  '中国旗袍',
-  '古装美女',
-  '卡通头像',
-  '机甲战士',
-  '童话小屋',
-  '中国长城'
-]
+export const ImageHotWords = ['中国旗袍', '古装美女', '卡通头像', '机甲战士', '童话小屋', '中国长城']
 
 export const ImageHotEnglishWords = [
   'Chinese Cheongsam',
@@ -198,6 +196,4 @@ export const MidjourneyVersions = [
   { value: '4.0', label: 'v4.0' }
 ]
 
-export const NijiVersionList = [
-  { value: '5', label: 'v5' }
-]
+export const NijiVersionList = [{ value: '5', label: 'v5' }]

@@ -35,6 +35,9 @@ export default {
       streamPromise: null
     }
   },
+  deactivated() {
+    this.stopStream()
+  },
   beforeDestroy() {
     this.stopStream()
   },
@@ -49,6 +52,7 @@ export default {
     stopStream() {
       if (this.controller) this.controller.abort()
       this.controller = null
+      this.isEnd = true
       this.isGenerating = false
       this.isStart = false
     },
@@ -56,6 +60,7 @@ export default {
       this.isEnd = true
       if (this.$refs.left) this.$refs.left.setGeneratedContent(this.generatedContent)
       this.controller = null
+      this.isEnd = true
       this.isGenerating = false
       this.isStart = false
     },
@@ -71,28 +76,27 @@ export default {
       this.streamPromise = AiMindMapApi.generateMindMap({
         data,
         ctrl: controller,
-        onMessage: async event => {
-          if (!event.data) return
+        onMessage: async(event) => {
+          if (controller !== this.controller || !event.data || event.data === '[DONE]') return
           const result = JSON.parse(event.data)
           if (result.code !== 0) {
             this.$modal.alert('生成思维导图异常! ' + (result.msg || ''))
             this.stopStream()
             return
           }
-          this.generatedContent += result.data
+          this.generatedContent += typeof result.data === 'string' ? result.data : result.data?.content || ''
           await this.$nextTick()
           if (this.$refs.right) this.$refs.right.scrollBottom()
         },
         onClose: () => {
           if (this.controller === controller) this.finishStream()
         },
-        onError: error => {
+        onError: (error) => {
           if (this.controller !== controller || controller.signal.aborted) return
-          console.error('生成思维导图失败', error)
+          this.$message.error(error.message || '生成思维导图失败')
           this.stopStream()
-          throw error
         }
-      })
+      }).catch(() => {})
     }
   }
 }

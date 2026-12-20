@@ -27,10 +27,14 @@
 
       <div class="header-actions">
         <el-button
+          v-if="checkPermi([actionType === 'update' ? 'ai:workflow:update' : 'ai:workflow:create'])"
           type="primary"
+          :disabled="currentStep < 0"
           :loading="saving"
           @click="handleSave"
-        >保 存</el-button>
+        >
+          保 存
+        </el-button>
       </div>
     </div>
 
@@ -39,7 +43,7 @@
       class="workflow-body"
     >
       <div
-        v-if="currentStep === 0"
+        v-show="currentStep === 0"
         class="basic-info-panel"
       >
         <BasicInfo
@@ -48,19 +52,19 @@
         />
       </div>
       <WorkflowDesign
-        v-if="currentStep === 1"
+        v-show="currentStep === 1"
         ref="workflowDesign"
-        :provider="llmProvider"
+        :workflow-id="formData.id"
       />
     </div>
   </div>
 </template>
 
 <script>
+import { checkPermi } from '@/utils/permission'
 import { CommonStatusEnum } from '@/utils/constants'
 import { getWorkflow, createWorkflow, updateWorkflow } from '@/api/ai/workflow'
-import { ModelApi } from '@/api/ai/model/model'
-import { AiModelTypeEnum } from '@/views/ai/utils/constants'
+import { createDefaultWorkflowGraph } from './graph'
 import BasicInfo from './BasicInfo.vue'
 import WorkflowDesign from './WorkflowDesign.vue'
 
@@ -88,12 +92,7 @@ export default {
       currentStep: -1,
       steps: [{ title: '基本信息' }, { title: '工作流设计' }],
       formData: createDefaultForm(),
-      workflowDataBridge: { value: {}},
-      llmProvider: {
-        llm: () => [],
-        knowledge: () => [],
-        internal: () => []
-      }
+      workflowDataBridge: { value: createDefaultWorkflowGraph() }
     }
   },
   computed: {
@@ -105,24 +104,34 @@ export default {
     this.initData()
   },
   methods: {
+    checkPermi,
     async initData() {
       this.initializing = true
       try {
-        if (this.actionType === 'update') {
-          const response = await getWorkflow(this.$route.params.id)
-          const workflow = response.data
-          this.formData = workflow
-          this.workflowDataBridge.value = workflow.graph ? JSON.parse(workflow.graph) : {}
-        }
-
-        const response = await ModelApi.getModelSimpleList(AiModelTypeEnum.CHAT)
-        const models = response.data
-        this.llmProvider = {
-          llm: () => models.map(({ id, name }) => ({ value: id, label: name })),
-          knowledge: () => [],
-          internal: () => []
+        const copy = this.$route.params.type === 'copy'
+        if (copy || this.actionType === 'update') {
+          const { data } = await getWorkflow(this.$route.params.id, copy)
+          const graph = JSON.parse(data.graph)
+          if (
+            !graph ||
+            !Array.isArray(graph.nodes) ||
+            !Array.isArray(graph.edges) ||
+            graph.nodes.some((node) => !node.position || !node.data || !node.type)
+          ) {
+            throw new Error('无法识别工作流，请检查节点配置')
+          }
+          this.formData = {
+            code: copy ? '' : data.code,
+            name: copy ? data.name + ' 副本' : data.name,
+            id: copy ? undefined : data.id,
+            status: data.status,
+            remark: data.remark
+          }
+          this.workflowDataBridge.value = graph
         }
         this.currentStep = 0
+      } catch (error) {
+        this.$message.error(error.message || '加载失败')
       } finally {
         this.initializing = false
       }
@@ -152,6 +161,7 @@ export default {
       }
     },
     async handleSave() {
+      if (this.currentStep < 0 || this.saving) return
       this.saving = true
       try {
         await this.validateAllSteps()

@@ -103,6 +103,9 @@ export default {
     this.markMap = null
     this.transformer = new Transformer()
   },
+  beforeDestroy() {
+    this.markMap?.destroy()
+  },
   mounted() {
     this.contentAreaHeight = this.$refs.content.clientHeight || 520
     try {
@@ -128,7 +131,7 @@ export default {
     processContent(text) {
       const lines = text.split('\n')
       const result = []
-      lines.forEach(line => {
+      lines.forEach((line) => {
         if (line.indexOf('```') !== -1) return
         result.push(line.replace(/([*_~`>])|(\d+\.)\s/g, ''))
       })
@@ -143,8 +146,7 @@ export default {
       const mindMapElement = this.$refs.mindMap
       if (!svgElement || !mindMapElement) return
       const serializer = new XMLSerializer()
-      const source =
-        '<?xml version="1.0" standalone="no"?>\r\n' + serializer.serializeToString(svgElement)
+      const source = '<?xml version="1.0" standalone="no"?>\r\n' + serializer.serializeToString(svgElement)
       const image = new Image()
       image.onload = () => {
         const canvas = document.createElement('canvas')

@@ -543,52 +543,131 @@ export const constantRoutes = [
     }]
   },
   {
-    // AI 详情和表单页是 Vue3 的隐藏静态路由；列表仍由权限菜单提供。
+    name: 'Ai',
     path: '/ai',
     component: Layout,
-    name: 'Ai',
     hidden: true,
     redirect: 'noredirect',
     children: [{
+      path: 'knowledge/document',
+      component: (resolve) => require(['@/views/ai/knowledge/my/document/index'], resolve),
+      name: 'AiKnowledgeDocument',
+      meta: { title: '知识库文档', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'knowledge/document/create',
+      component: (resolve) => require(['@/views/ai/knowledge/my/document/form/index'], resolve),
+      name: 'AiKnowledgeDocumentCreate',
+      meta: { title: '创建文档', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'knowledge/document/update',
+      component: (resolve) => require(['@/views/ai/knowledge/my/document/form/index'], resolve),
+      name: 'AiKnowledgeDocumentUpdate',
+      meta: { title: '修改文档', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'knowledge/retrieval',
+      component: (resolve) => require(['@/views/ai/knowledge/my/retrieval/index'], resolve),
+      name: 'AiKnowledgeRetrieval',
+      meta: { title: '文档召回测试', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'knowledge/chunk',
+      component: (resolve) => require(['@/views/ai/knowledge/my/chunk/index'], resolve),
+      name: 'AiKnowledgeChunk',
+      meta: { title: '知识库分段', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'workflow/create',
+      component: (resolve) => require(['@/views/ai/workflow/form/index'], resolve),
+      name: 'AiWorkflowCreate',
+      meta: { title: '设计 AI 工作流', activeMenu: '/ai/workflow', noCache: true }
+    }, {
+      path: 'workflow/:type/:id',
+      component: (resolve) => require(['@/views/ai/workflow/form/index'], resolve),
+      name: 'AiWorkflowUpdate',
+      meta: { title: '设计 AI 工作流', activeMenu: '/ai/workflow', noCache: true }
+    }, {
+      path: 'skill/file/:skillId',
+      component: (resolve) => require(['@/views/ai/skill/file/index'], resolve),
+      name: 'AiSkillFile',
+      meta: { title: '技能文件', activeMenu: '/ai/skill', noCache: true }
+    }, {
+      path: 'agent/design',
+      component: (resolve) => require(['@/views/ai/agent/form/index'], resolve),
+      name: 'AiAgentDesignCreate',
+      meta: { title: '编排 Agent', activeMenu: '/ai/agent', noCache: true }
+    }, {
+      path: 'agent/design/:id',
+      component: (resolve) => require(['@/views/ai/agent/form/index'], resolve),
+      name: 'AiAgentDesign',
+      meta: { title: '编排 Agent', activeMenu: '/ai/agent', noCache: true }
+    }, {
+      path: 'agent/market',
+      component: (resolve) => require(['@/views/ai/agent/market/index'], resolve),
+      name: 'AiAgentMarket',
+      meta: { title: 'Agent 市场', activeMenu: '/ai/agent', noCache: true }
+    }, {
+      path: 'skill/market',
+      component: (resolve) => require(['@/views/ai/skill/market/index'], resolve),
+      name: 'AiSkillMarket',
+      meta: { title: 'Skills 市场', activeMenu: '/ai/skill', noCache: true }
+    }, {
+      path: 'mcp/market',
+      component: (resolve) => require(['@/views/ai/mcp/market/index'], resolve),
+      name: 'AiMcpMarket',
+      meta: { title: 'MCP 市场', activeMenu: '/ai/mcp', noCache: true }
+    }, {
+      path: 'workflow/market',
+      component: (resolve) => require(['@/views/ai/workflow/market/index'], resolve),
+      name: 'AiWorkflowMarket',
+      meta: { title: '工作流广场', activeMenu: '/ai/workflow', noCache: true }
+    }, {
+      path: 'tool/market',
+      component: (resolve) => require(['@/views/ai/tool/market/index'], resolve),
+      name: 'AiToolMarket',
+      meta: { title: '工具市场', activeMenu: '/ai/tool', noCache: true }
+    }, {
+      path: 'knowledge/market',
+      component: (resolve) => require(['@/views/ai/knowledge/market/index'], resolve),
+      name: 'AiKnowledgeMarket',
+      meta: { title: '知识库市场', activeMenu: '/ai/knowledge', noCache: true }
+    }, {
+      path: 'creation/image/market',
+      component: (resolve) => require(['@/views/ai/creation/image/market/index'], resolve),
+      name: 'AiImageMarket',
+      meta: { title: '图片市场', activeMenu: '/ai/creation/image', noCache: true }
+    }, {
+      path: 'creation/music/market',
+      component: (resolve) => require(['@/views/ai/creation/music/market/index'], resolve),
+      name: 'AiMusicMarket',
+      meta: { title: '音乐市场', activeMenu: '/ai/creation/music', noCache: true }
+    }, {
+      path: 'creation/video/market',
+      component: (resolve) => require(['@/views/ai/creation/video/market/index'], resolve),
+      name: 'AiVideoMarket',
+      meta: { title: '视频市场', activeMenu: '/ai/creation/video', noCache: true }
+    }, {
+      path: 'creation/drama/market',
+      component: (resolve) => require(['@/views/ai/creation/drama/market/index'], resolve),
+      name: 'AiDramaMarket',
+      meta: { title: '短剧市场', activeMenu: '/ai/creation/drama', noCache: true }
+    }, {
+      path: 'creation/drama/project/create',
+      component: (resolve) => require(['@/views/ai/creation/drama/project/form/index'], resolve),
+      name: 'AiDramaProjectCreate',
+      meta: { title: '新建短剧', activeMenu: '/ai/creation/drama', noCache: true }
+    }, {
+      path: 'creation/drama/project/:id',
+      component: (resolve) => require(['@/views/ai/creation/drama/project/form/index'], resolve),
+      name: 'AiDramaProject',
+      meta: { title: '短剧项目', activeMenu: '/ai/creation/drama', noCache: true }
+    }, {
+      path: 'workflow-records',
+      component: (resolve) => require(['@/views/ai/workflow/run/index'], resolve),
+      name: 'AiWorkflowRecords',
+      meta: { title: '工作流运行记录', activeMenu: '/ai/workflow', noCache: true }
+    }, {
       path: 'image/square',
       component: (resolve) => require(['@/views/ai/image/square/index'], resolve),
       name: 'AiImageSquare',
-      meta: { title: '绘图作品', noCache: false }
-    }, {
-      path: 'knowledge/document',
-      component: (resolve) => require(['@/views/ai/knowledge/document/index'], resolve),
-      name: 'AiKnowledgeDocument',
-      meta: { title: '知识库文档', noCache: false, hidden: true, activeMenu: '/ai/knowledge' }
-    }, {
-      path: 'knowledge/document/create',
-      component: (resolve) => require(['@/views/ai/knowledge/document/form/index'], resolve),
-      name: 'AiKnowledgeDocumentCreate',
-      meta: { title: '创建文档', noCache: true, hidden: true, activeMenu: '/ai/knowledge' }
-    }, {
-      path: 'knowledge/document/update',
-      component: (resolve) => require(['@/views/ai/knowledge/document/form/index'], resolve),
-      name: 'AiKnowledgeDocumentUpdate',
-      meta: { title: '修改文档', noCache: true, hidden: true, activeMenu: '/ai/knowledge' }
-    }, {
-      path: 'knowledge/retrieval',
-      component: (resolve) => require(['@/views/ai/knowledge/knowledge/retrieval/index'], resolve),
-      name: 'AiKnowledgeRetrieval',
-      meta: { title: '文档召回测试', noCache: true, hidden: true, activeMenu: '/ai/knowledge' }
-    }, {
-      path: 'knowledge/segment',
-      component: (resolve) => require(['@/views/ai/knowledge/segment/index'], resolve),
-      name: 'AiKnowledgeSegment',
-      meta: { title: '知识库分段', noCache: true, hidden: true, activeMenu: '/ai/knowledge' }
-    }, {
-      path: 'console/workflow/create',
-      component: (resolve) => require(['@/views/ai/workflow/form/index'], resolve),
-      name: 'AiWorkflowCreate',
-      meta: { title: '设计 AI 工作流', noCache: true, hidden: true, canTo: true, activeMenu: '/ai/console/workflow' }
-    }, {
-      path: 'console/workflow/:type/:id',
-      component: (resolve) => require(['@/views/ai/workflow/form/index'], resolve),
-      name: 'AiWorkflowUpdate',
-      meta: { title: '设计 AI 工作流', noCache: true, hidden: true, canTo: true, activeMenu: '/ai/console/workflow' }
+      meta: { title: '绘图作品', activeMenu: '/ai/image', noCache: true }
     }]
   },
   {
