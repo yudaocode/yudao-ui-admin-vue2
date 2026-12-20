@@ -169,6 +169,8 @@ service.interceptors.response.use(async res => {
         })
       })
     }
+  } else if (res.config.silent && code !== 200) {
+    return Promise.reject(new Error(msg))
   } else if (code === 500) {
     Message({
       message: msg,
@@ -207,6 +209,9 @@ service.interceptors.response.use(async res => {
     return res.data
   }
 }, error => {
+  if (error.config?.silent || axios.isCancel(error)) {
+    return Promise.reject(error)
+  }
   console.log('err' + error)
   let { message } = error
   if (message === 'Network Error') {

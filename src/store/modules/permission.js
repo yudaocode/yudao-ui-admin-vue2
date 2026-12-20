@@ -142,6 +142,10 @@ function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
         route.component = ParentView
       }
     } else { // 根节点
+      if (route.component && route.component.includes('report/ajreport/report/index')) {
+        route.meta.reportCode = new URLSearchParams(route.component.split('?')[1]).get('reportCode')
+        route.meta.noCache = true
+      }
       route.component = loadView(route.component)
     }
 

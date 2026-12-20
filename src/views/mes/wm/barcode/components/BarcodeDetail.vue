@@ -43,22 +43,29 @@
       /></el-descriptions-item>
       <el-descriptions-item label="创建时间">{{ formatDate(barcodeData.createTime) }}</el-descriptions-item>
     </el-descriptions>
-    <span slot="footer"><el-button
-      v-if="!barcodeData.content"
-      type="warning"
-      icon="el-icon-magic-stick"
-      @click="handleGenerate"
-    >生成</el-button><el-button
-      type="primary"
-      icon="el-icon-printer"
-      @click="handlePrint"
-    >打印</el-button><el-button
-      icon="el-icon-download"
-      @click="handleDownload"
-    >下载</el-button><el-button @click="dialogVisible = false">关 闭</el-button></span>
+    <BizPrintDialog ref="templatePrint" />
+    <span slot="footer">
+      <el-button
+        v-if="barcodeData.content && barcodeData.printTemplateCode"
+        @click="$refs.templatePrint.open(buildBarcodePrintData(barcodeData), barcodeData.printTemplateCode)"
+      >模板打印</el-button><el-button
+        v-if="!barcodeData.content"
+        type="warning"
+        icon="el-icon-magic-stick"
+        @click="handleGenerate"
+      >生成</el-button><el-button
+        type="primary"
+        icon="el-icon-printer"
+        @click="handlePrint"
+      >打印</el-button><el-button
+        icon="el-icon-download"
+        @click="handleDownload"
+      >下载</el-button><el-button @click="dialogVisible = false">关 闭</el-button></span>
   </el-dialog>
 </template>
 <script>
+import BizPrintDialog from '@/views/report/ajreport/print/components/BizPrintDialog.vue'
+import { buildBarcodePrintData } from './print-data'
 import { DICT_TYPE } from '@/utils/dict'
 import { formatDate } from '@/utils/formatTime'
 import { WmBarcodeApi } from '@/api/mes/wm/barcode'
@@ -66,9 +73,10 @@ import Barcode from './Barcode.vue'
 const BARCODE_FORMAT = 'mes_wm_barcode_format'
 const BARCODE_BIZ_TYPE = 'mes_wm_barcode_biz_type'
 export default {
-  name: 'BarcodeDetail', components: { Barcode },
+  name: 'BarcodeDetail', components: { Barcode, BizPrintDialog },
   data() { return { DICT_TYPE, BARCODE_FORMAT, BARCODE_BIZ_TYPE, dialogVisible: false, barcodeData: {}} },
   methods: {
+    buildBarcodePrintData,
     formatDate,
     open(row) { this.dialogVisible = true; this.barcodeData = { ...row } },
     async openByBusiness(bizId, bizType, bizCode, bizName) { this.dialogVisible = true; try { const data = (await WmBarcodeApi.getBarcodeByBusiness(bizType, bizId)).data; if (data) this.barcodeData = { ...data }; else { this.barcodeData = { bizType, bizId, bizCode, bizName, content: '' }; this.$modal.msgWarning('未找到对应条码数据') } } catch (error) { this.barcodeData = { bizType, bizId, bizCode, bizName, content: '' }; this.$modal.msgError('加载条码数据失败') } },

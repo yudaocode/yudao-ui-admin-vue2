@@ -108,6 +108,12 @@
           >
             <i class="el-icon-download mr-5px" /> 导出
           </el-button>
+          <el-button
+            v-hasPermi="['mes:wm-barcode:query']"
+            plain
+            :disabled="!selectedRows.length"
+            @click="handleTemplatePrint"
+          >模板打印</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -256,10 +262,13 @@
 
     <!-- 查看弹窗 -->
     <BarcodeDetail ref="viewDialogRef" />
+    <BizPrintDialog ref="templatePrintRef" />
   </div>
 </template>
 
 <script>
+import BizPrintDialog from '@/views/report/ajreport/print/components/BizPrintDialog.vue'
+import { buildBarcodePrintData } from './components/print-data'
 import { ref, reactive, onMounted, getCurrentInstance } from 'vue'
 import { getIntDictOptions, DICT_TYPE } from '@/utils/dict'
 import { WmBarcodeApi } from '@/api/mes/wm/barcode'
@@ -268,7 +277,7 @@ import BarcodeForm from './BarcodeForm.vue'
 import download from '@/plugins/download'
 export default {
   name: 'MesWmBarcode',
-  components: { Barcode, BarcodeDetail, BarcodeForm },
+  components: { BizPrintDialog, Barcode, BarcodeDetail, BarcodeForm },
   setup(props, { emit }) {
     const vm = getCurrentInstance().proxy
     const message = {
@@ -285,6 +294,18 @@ export default {
     const list = ref([])
     const total = ref(0)
     const selectedIds = ref([])
+    const selectedRows = ref([])
+    const templatePrintRef = ref(null)
+    const handleTemplatePrint = () => {
+      const rows = selectedRows.value.filter(row => row.content)
+      if (!rows.length) return message.warning('没有可打印的条码内容')
+      const codes = new Set(rows.map(row => row.printTemplateCode || ''))
+      if (codes.has('')) return message.warning('请先为业务类型绑定打印模板')
+      if (codes.size > 1) return message.warning('请选择绑定同一打印模板的条码')
+      if (rows.length < selectedRows.value.length) message.warning('已跳过无条码内容的记录')
+      const printTime = new Date()
+      templatePrintRef.value.open(rows.map(row => buildBarcodePrintData(row, printTime)), rows[0].printTemplateCode)
+    }
     const queryParams = reactive({
       pageNo: 1,
       pageSize: 10,
@@ -317,6 +338,7 @@ export default {
     }
     /** 多选框选中数据 */
     const handleSelectionChange = (selection) => {
+      selectedRows.value = selection
       selectedIds.value = selection.map((item) => item.id)
     }
     /** 添加/修改操作 */
@@ -368,7 +390,7 @@ export default {
     onMounted(() => {
       getList()
     })
-    return { Barcode, BarcodeDetail, BarcodeForm, DICT_TYPE, download, exportLoading, formRef, getIntDictOptions, getList, handleBarcode, handleConfig, handleDelete, handleExport, handleQuery, handleSelectionChange, handleView, list, loading, message, openForm, push, queryFormRef, queryParams, resetQuery, selectedIds, t, total, viewDialogRef }
+    return { handleTemplatePrint, selectedRows, templatePrintRef, Barcode, BarcodeDetail, BarcodeForm, DICT_TYPE, download, exportLoading, formRef, getIntDictOptions, getList, handleBarcode, handleConfig, handleDelete, handleExport, handleQuery, handleSelectionChange, handleView, list, loading, message, openForm, push, queryFormRef, queryParams, resetQuery, selectedIds, t, total, viewDialogRef }
   }
 }
 </script>

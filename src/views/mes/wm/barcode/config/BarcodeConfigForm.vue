@@ -73,21 +73,17 @@
         >
           <el-switch v-model="formData.autoGenerateFlag" />
         </el-form-item>
-        <!-- TODO @芋艿：后续对接 UReport 报表选择器，实现打印模板选择功能 -->
         <el-form-item
           label="默认打印模板"
           prop="defaultTemplate"
         >
           <el-input
             v-model="formData.defaultTemplate"
-            placeholder="请选择打印模板"
-            readonly
+            placeholder="请输入打印模板编码"
+            maxlength="50"
+            clearable
             class="wm-w-full"
-          >
-            <template slot="append">
-              <el-button @click="handleSelectTemplate">设置</el-button>
-            </template>
-          </el-input>
+          />
         </el-form-item>
         <el-form-item
           label="状态"
@@ -200,11 +196,6 @@ export default {
         formLoading.value = false
       }
     }
-    /** 选择打印模板 */
-    // TODO @芋艿：后续对接 UReport 报表选择器（reportSelect），实现打印模板选择功能
-    const handleSelectTemplate = () => {
-      vm.$modal.msgWarning('打印模板选择功能暂未实现，敬请期待')
-    }
     /** 重置表单 */
     const resetForm = () => {
       var _a
@@ -221,7 +212,7 @@ export default {
       };
       (_a = formRef.value) === null || _a === void 0 ? void 0 : _a.resetFields()
     }
-    return { DICT_TYPE, dialogTitle, dialogVisible, formData, formLoading, formRef, formRules, formType, getIntDictOptions, handleSelectTemplate, message, open, resetForm, submitForm, t }
+    return { DICT_TYPE, dialogTitle, dialogVisible, formData, formLoading, formRef, formRules, formType, getIntDictOptions, message, open, resetForm, submitForm, t }
   }
 }
 </script>

@@ -12,6 +12,9 @@ NProgress.configure({ showSpinner: false })
 const whiteList = ['/login', '/social-login', '/auth-redirect', '/bind', '/register', '/oauthLogin/gitee']
 
 router.beforeEach((to, from, next) => {
+  if (to.name === 'ReportAjShareLink') {
+    return next()
+  }
   NProgress.start()
   if (getAccessToken()) {
     to.meta.title && store.dispatch('settings/setTitle', to.meta.title)

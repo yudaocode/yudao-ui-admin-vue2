@@ -34,6 +34,13 @@ Vue.use(Router)
 // 公共路由
 export const constantRoutes = [
   {
+    path: '/report/aj/share-link/:shareCode',
+    name: 'ReportAjShareLink',
+    hidden: true,
+    component: (resolve) => require(['@/views/report/ajreport/share/link/index'], resolve),
+    meta: { title: '报表分享', noCache: true }
+  },
+  {
     path: '/pms/kb/document/share/:token',
     component: () => import('@/views/pms/kb/document/share/index.vue'),
     name: 'PmsKnowledgeDocumentShare',
@@ -465,6 +472,74 @@ export const constantRoutes = [
       component: (resolve) => require(['@/views/fms/home/index'], resolve),
       name: 'FmsHomeSmoke',
       meta: { title: '财务工作台', activeMenu: '/fms/home' }
+    }]
+  },
+  {
+    // AJ 设计与查看页，管理列表由后端动态菜单注册。
+    path: '/report',
+    component: Layout,
+    hidden: true,
+    redirect: 'noredirect',
+    children: [{
+      path: 'aj/report/:code',
+      component: (resolve) => require(['@/views/report/ajreport/report/index'], resolve),
+      name: 'ReportAjViewer',
+      meta: { noCache: true, title: 'AJ 报表查看' }
+    }, {
+      path: 'aj/document/viewer/:id',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentViewer',
+      meta: { noCache: true, title: 'AJ 文档预览' }
+    }, {
+      path: 'aj/print/viewer/:id?',
+      component: (resolve) => require(['@/views/report/ajreport/print/viewer/index'], resolve),
+      name: 'ReportAjPrintViewer',
+      meta: { noCache: true, title: 'AJ 打印预览' }
+    }, {
+      path: 'aj/dashboard/viewer/:id?',
+      component: (resolve) => require(['@/views/report/ajreport/dashboard/viewer/index'], resolve),
+      name: 'ReportAjDashboardViewer',
+      meta: { noCache: true, title: 'AJ 仪表盘查看' }
+    }, {
+      path: 'aj/dashboard/designer',
+      component: (resolve) => require(['@/views/report/ajreport/dashboard/designer/index'], resolve),
+      name: 'ReportAjDashboardDesigner',
+      meta: { noCache: true, title: 'AJ 仪表盘设计' }
+    }, {
+      path: 'aj/print/designer',
+      component: (resolve) => require(['@/views/report/ajreport/print/viewer/index'], resolve),
+      name: 'ReportAjPrintDesigner',
+      meta: { noCache: true, title: '打印模板设计' }
+    }, {
+      path: 'aj/document/excel/designer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentExcelDesigner',
+      meta: { noCache: true, title: 'Excel设计' }
+    }, {
+      path: 'aj/document/excel/viewer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentExcelViewer',
+      meta: { noCache: true, title: 'Excel预览' }
+    }, {
+      path: 'aj/document/word/designer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentWordDesigner',
+      meta: { noCache: true, title: 'Word设计' }
+    }, {
+      path: 'aj/document/word/viewer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentWordViewer',
+      meta: { noCache: true, title: 'Word预览' }
+    }, {
+      path: 'aj/document/pdf/designer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentPdfDesigner',
+      meta: { noCache: true, title: 'PDF设计' }
+    }, {
+      path: 'aj/document/pdf/viewer',
+      component: (resolve) => require(['@/views/report/ajreport/document/viewer/index'], resolve),
+      name: 'ReportAjDocumentPdfViewer',
+      meta: { noCache: true, title: 'PDF预览' }
     }]
   },
   {

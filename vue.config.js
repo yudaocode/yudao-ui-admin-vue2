@@ -85,6 +85,9 @@ module.exports = {
     ],
   },
   chainWebpack(config) {
+    // AJ 报表通过浏览器加载外部 ESM，避免开发环境将 import(url) 转为 require
+    config.module.rule('js').exclude.add(resolve('src/views/report/ajreport/document/utils/browser-import.js'))
+
     config.plugins.delete('preload') // TODO: need test
     config.plugins.delete('prefetch') // TODO: need test
 
