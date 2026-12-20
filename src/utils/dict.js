@@ -114,6 +114,8 @@ export const DICT_TYPE = {
   ERP_STOCK_RECORD_BIZ_TYPE: 'erp_stock_record_biz_type',
 
   // ========== AI 模块（可选） ==========
+  AI_SENSITIVE_WORD_CATEGORY: 'ai_sensitive_word_category', // 敏感词分类
+  AI_SENSITIVE_WORD_ACTION: 'ai_sensitive_word_action', // 敏感词命中动作
   AI_PLATFORM: 'ai_platform',
   AI_MODEL_TYPE: 'ai_model_type',
   AI_MCP_CLIENT_NAME: 'ai_mcp_client_name',
