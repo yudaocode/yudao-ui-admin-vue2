@@ -199,6 +199,7 @@
       >保 存</el-button>
       <el-button
         v-if="isUpdate && formData.status === MesWmProductSalesStatusEnum.PREPARE"
+        v-hasPermi="['mes:wm-product-sales:submit']"
         type="warning"
         :disabled="formLoading"
         @click="handleSubmit"
@@ -227,6 +228,7 @@
 </template>
 
 <script>
+import { WmSalesNoticeApi } from '@/api/mes/wm/salesnotice'
 import { WmProductSalesApi } from '@/api/mes/wm/productsales'
 import { AutoCodeRecordApi } from '@/api/mes/md/autocode/record'
 import {
@@ -313,15 +315,35 @@ export default {
       this.formData = defaultFormData()
       if (this.$refs.form) this.$refs.form.resetFields()
     },
-    async open(type, id) {
+    async open(type, id, noticeId) {
       this.dialogVisible = true
       this.formType = type
       this.resetForm()
-      if (id) {
+      if (type === 'create' && noticeId) {
+        this.formLoading = true
+        try {
+          const { data: notice } = await WmSalesNoticeApi.getSalesNotice(noticeId)
+          if (!notice || notice.status !== MesWmSalesNoticeStatusEnum.APPROVED) {
+            this.$modal.msgWarning('发货通知单不是待出库状态，无法执行出库')
+            this.dialogVisible = false
+            return
+          }
+          this.formData.noticeId = notice.id
+          this.handleNoticeChange(notice)
+        } catch (error) {
+          this.dialogVisible = false
+          throw error
+        } finally {
+          this.formLoading = false
+        }
+      } else if (id) {
         this.formLoading = true
         try {
           const response = await WmProductSalesApi.getProductSales(id)
           this.formData = response.data
+        } catch (error) {
+          this.dialogVisible = false
+          throw error
         } finally {
           this.formLoading = false
         }

@@ -29,3 +29,8 @@ export function updateSensitiveWordConfigStatus(id, status) {
 export function deleteSensitiveWordConfig(id) {
   return request({ url: '/ai/sensitive-word-config/delete', method: 'delete', params: { id }})
 }
+
+// 查询启用的敏感词配置，不返回敏感词内容
+export function getSimpleSensitiveWordConfigList() {
+  return request({ url: '/ai/sensitive-word-config/simple-list', method: 'get' })
+}

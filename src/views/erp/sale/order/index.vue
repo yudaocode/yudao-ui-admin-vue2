@@ -476,7 +476,7 @@ export default {
           this.exportLoading = true
           return SaleOrderApi.exportSaleOrder(this.queryParams)
         })
-        .then((response) => download.excel(response.data, '销售订单.xls'))
+        .then((response) => download.excel(response, '销售订单.xls'))
         .catch(() => {})
         .finally(() => {
           this.exportLoading = false

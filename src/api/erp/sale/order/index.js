@@ -23,3 +23,15 @@ export const SaleOrderApi = {
     responseType: 'blob'
   })
 }
+
+// 下载销售订单明细导入模板
+export function importSaleOrderItemTemplate() {
+  return request({ url: '/erp/sale-order/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 销售订单明细导入
+export function importSaleOrderItem(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({ url: '/erp/sale-order/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

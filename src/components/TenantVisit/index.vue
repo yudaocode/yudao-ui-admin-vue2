@@ -1,4 +1,4 @@
-4<template>
+<template>
   <div>
     <el-select
       v-model="value"
@@ -19,14 +19,15 @@
 </template>
 
 <script>
+import { parseId } from '@/utils/id'
 import { getTenantList } from '@/api/system/tenant'
-import { getVisitTenantId, setVisitTenantId } from '@/utils/auth'
+import { getVisitTenantId, removeVisitTenantId, setVisitTenantId } from '@/utils/auth'
 
 export default {
   name: 'TenantVisit',
   data() {
     return {
-      value: getVisitTenantId() ? Number(getVisitTenantId()) : undefined, // 当前选中的租户 ID
+      value: parseId(getVisitTenantId()), // 当前选中的租户 ID
       tenants: [] // 租户列表
     }
   },
@@ -41,7 +42,9 @@ export default {
   methods: {
     handleChange(id) {
       // 设置访问租户 ID
-      setVisitTenantId(id)
+      if (id) setVisitTenantId(id)
+      else removeVisitTenantId()
+      this.$root.$emit('visit-tenant-change')
       // 关闭其他标签页，只保留当前页
       this.$tab.closeOtherPage()
       // 刷新当前页面

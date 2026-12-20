@@ -341,7 +341,7 @@ export default {
         this.exportLoading = true
         return ClueApi.exportClue(this.queryParams)
       }).then(response => {
-        this.$download.excel(response.data, '线索.xls')
+        this.$download.excel(response, '线索.xls')
       }).catch(() => {}).finally(() => { this.exportLoading = false })
     }
   }

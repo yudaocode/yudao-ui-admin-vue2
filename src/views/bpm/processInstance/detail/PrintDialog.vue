@@ -122,6 +122,9 @@ import { getAreaTree } from '@/api/system/area'
 import { getSimpleDeptList } from '@/api/system/dept'
 import { getSimpleUserList } from '@/api/system/user'
 import { DICT_TYPE, getDictDataLabel, getDictDatas } from '@/utils/dict'
+import { FieldPermissionType } from '@/components/SimpleProcessDesignerV2/src/consts'
+import { collectFieldRules, getSubFieldPermission, isSubForm, parseSubFormFields } from '@/components/SimpleProcessDesignerV2/src/formPermission'
+import { getApiSelectOptions } from '@/components/FormCreate/src/components/useApiSelect'
 import { decodeFields } from '@/utils/formCreate'
 import { formatDate } from '@/utils'
 import { sanitizePrintTemplate } from '@/views/bpm/model/form/print-template'
@@ -130,6 +133,7 @@ export default {
   name: 'PrintDialog',
   data() {
     return {
+      fieldsPermission: {},
       visible: false,
       loading: false,
       printData: {},
@@ -160,7 +164,8 @@ export default {
     }
   },
   methods: {
-    async open(processInstanceId) {
+    async open(processInstanceId, fieldsPermission) {
+      this.fieldsPermission = fieldsPermission || {}
       this.visible = true
       this.loading = true
       this.printData = {}
@@ -213,15 +218,29 @@ export default {
         this.printData.processInstance.processDefinition
       const formFieldsObj = decodeFields((processDefinition && processDefinition.formFields) || [])
       const processVariables = this.printData.processInstance.formVariables || {}
-      const lookupMaps = await this.loadPrintLookupMaps(formFieldsObj)
+      const rules = collectFieldRules(formFieldsObj)
+      const lookupMaps = await this.loadPrintLookupMaps(rules.flatMap(item =>
+        isSubForm(item) ? parseSubFormFields(item).map(column => column.rule) : [item]
+      ))
       const result = []
-      formFieldsObj.forEach((item) => {
+      rules.forEach((item) => {
         const fieldKey = String(item.field || '')
         if (!fieldKey) {
           return
         }
         const name = String(item.title || fieldKey)
-        const html = this.formatPrintField(item, processVariables[fieldKey], lookupMaps)
+        const permission = this.fieldsPermission[fieldKey]
+        const fields = isSubForm(item) ? parseSubFormFields(item) : []
+        const columns = fields.filter(column =>
+          getSubFieldPermission(permission, this.fieldsPermission[fieldKey + '.' + column.field]) !== FieldPermissionType.NONE
+        )
+        if (permission === FieldPermissionType.NONE || (fields.length && !columns.length)) {
+          this.$set(this.printDataMap, fieldKey, '')
+          return
+        }
+        const html = isSubForm(item)
+          ? this.formatSubForm(columns, processVariables[fieldKey], lookupMaps)
+          : this.formatPrintField(item, processVariables[fieldKey], lookupMaps)
         this.$set(this.printDataMap, fieldKey, html)
         result.push({
           id: fieldKey,
@@ -232,6 +251,17 @@ export default {
       this.formFields = result
     },
     async loadPrintLookupMaps(formFieldsObj) {
+      const apiSelectOptions = new Map()
+      for (const item of formFieldsObj) {
+        if (item.type !== 'ApiSelect') continue
+        const key = JSON.stringify(item.props || {})
+        if (!apiSelectOptions.has(key)) {
+          apiSelectOptions.set(key, getApiSelectOptions(item.props || {}).catch(() => []))
+        }
+      }
+      await Promise.all(Array.from(apiSelectOptions, async([key, options]) => {
+        apiSelectOptions.set(key, await options)
+      }))
       const hasAreaSelect = formFieldsObj.some((item) => item.type === 'AreaSelect')
       const hasUserSelect = formFieldsObj.some((item) => item.type === 'UserSelect')
       const hasDeptSelect = formFieldsObj.some((item) => item.type === 'DeptSelect')
@@ -243,6 +273,7 @@ export default {
       const userList = userResp.data || []
       const deptList = deptResp.data || []
       return {
+        apiSelectOptions,
         areaMap: this.flattenAreaTree(areaResp.data),
         deptMap: new Map(deptList.map((item) => [String(item.id), item.name])),
         userMap: new Map(userList.map((item) => [String(item.id), item.nickname || item.username || item.name]))
@@ -389,9 +420,20 @@ export default {
       }
       return options
     },
+    formatSubForm(columns, value, lookupMaps) {
+      if (!columns.length || !Array.isArray(value) || !value.length) return ''
+      const header = columns.map(column => '<th>' + this.escapeHtml(column.title) + '</th>').join('')
+      const rows = value.filter(row => row && typeof row === 'object').map(row => {
+        const cells = columns.map(column => '<td>' + this.formatPrintField(column.rule, row[column.field], lookupMaps) + '</td>')
+        return '<tr>' + cells.join('') + '</tr>'
+      })
+      return '<table border="1" style="width:100%;border-collapse:collapse"><tr>' + header + '</tr>' + rows.join('') + '</table>'
+    },
     formatPrintField(rule, value, lookupMaps) {
       const type = String(rule.type || '')
       switch (type) {
+        case 'ApiSelect':
+          return this.mapValuesWithOptions(value, lookupMaps.apiSelectOptions.get(JSON.stringify(rule.props || {})) || [])
         case 'AreaSelect':
           return this.mapValueWithLabelMap(value, lookupMaps.areaMap, String(this.getRuleProp(rule, 'separator') || '/'))
         case 'cascader':

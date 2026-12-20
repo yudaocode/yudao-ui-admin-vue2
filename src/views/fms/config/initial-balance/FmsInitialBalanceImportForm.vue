@@ -99,7 +99,7 @@ export default {
       if (!this.accountSetId || this.templateLoading) return
       this.templateLoading = true
       FmsInitialBalanceApi.getInitialBalanceImportTemplate(this.accountSetId).then(response => {
-        this.$download.excel(response.data, '财务初始余额导入模板.xlsx')
+        this.$download.excel(response, '财务初始余额导入模板.xlsx')
       }).finally(() => {
         this.templateLoading = false
       })

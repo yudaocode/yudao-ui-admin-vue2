@@ -97,9 +97,22 @@
             class="permission-row"
           >
             <span class="permission-field">{{ item.title || item.field }}</span>
-            <el-radio-group v-model="item.permission">
-              <el-radio :label="FieldPermissionType.READ">只读</el-radio>
-              <el-radio :label="FieldPermissionType.WRITE">编辑</el-radio>
+            <el-radio-group
+              v-model="item.permission"
+              @change="normalizeFieldPermissions(fieldsPermission)"
+            >
+              <el-radio
+                v-if="item.field.includes('.')"
+                label=""
+              >继承</el-radio>
+              <el-radio
+                :label="FieldPermissionType.READ"
+                :disabled="isPermissionDisabled(fieldsPermission, item.field, FieldPermissionType.READ)"
+              >只读</el-radio>
+              <el-radio
+                :label="FieldPermissionType.WRITE"
+                :disabled="isPermissionDisabled(fieldsPermission, item.field, FieldPermissionType.WRITE)"
+              >编辑</el-radio>
               <el-radio :label="FieldPermissionType.NONE">隐藏</el-radio>
             </el-radio-group>
           </div>
@@ -122,6 +135,7 @@
 </template>
 
 <script>
+import { expandPermissionFields, isPermissionDisabled, normalizeFieldPermissions } from '../formPermission'
 import { FieldPermissionType, START_USER_BUTTON_SETTING, NodeType } from '../consts'
 import { BpmModelFormType } from '@/utils/constants'
 import { clone, parseFields } from './components/node-config-utils'
@@ -211,6 +225,8 @@ export default {
     }
   },
   methods: {
+    isPermissionDisabled,
+    normalizeFieldPermissions,
     createDraft(node) {
       const draft = clone(node || {})
       if (!draft.name) draft.name = '发起人'
@@ -246,16 +262,15 @@ export default {
       const current = Array.isArray(this.draft && this.draft.fieldsPermission)
         ? this.draft.fieldsPermission
         : []
-      this.fieldsPermission = this.formFields.map((field) => {
-        const found = current.find((item) => String(item.field) === String(field.field))
-        const permission = found && found.permission !== undefined
-          ? String(found.permission)
-          : FieldPermissionType.WRITE
-        return { field: field.field, title: field.title, permission }
+      this.fieldsPermission = expandPermissionFields(this.formFields, this.formFieldsRef?.value || this.formFieldsRef).map(field => {
+        const found = current.find(item => item.field === field.field)
+        const fallback = field.field.includes('.') ? '' : FieldPermissionType.WRITE
+        return { field: field.field, title: field.title, permission: found?.permission ?? fallback }
       })
+      normalizeFieldPermissions(this.fieldsPermission)
     },
     setAllPermission(permission) {
-      this.fieldsPermission.forEach((item) => { item.permission = permission })
+      this.fieldsPermission.forEach((item) => { item.permission = item.field.includes('.') ? '' : permission })
     },
     userNames(ids) {
       return ids.map((id) => {
@@ -276,7 +291,7 @@ export default {
       // contract are required by BpmSimpleModelNodeVO even when no form is
       // selected, so always write these two fields explicitly.
       this.$set(this.flowNode, 'showText', '已设置')
-      this.$set(this.flowNode, 'fieldsPermission', clone(this.fieldsPermission))
+      this.$set(this.flowNode, 'fieldsPermission', clone(this.fieldsPermission.filter(item => item.permission)))
       this.$set(this.flowNode, 'buttonsSetting', clone(START_USER_BUTTON_SETTING))
       this.visible = false
       return true

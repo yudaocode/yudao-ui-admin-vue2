@@ -2,7 +2,7 @@
   <el-dialog
     :visible.sync="dialogVisible"
     append-to-body
-    title="新增凭证模板"
+    :title="formData.id ? '编辑凭证模板' : '新增凭证模板'"
     width="480px"
   >
     <el-form
@@ -65,7 +65,7 @@ export default {
       sourceEntries: [],
       categories: [],
       saveMoney: false,
-      formData: { categoryId: undefined, name: '' },
+      formData: { id: undefined, categoryId: undefined, name: '' },
       formRules: {
         categoryId: [{ required: true, message: '请选择模板分类', trigger: 'change' }],
         name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }]
@@ -77,17 +77,18 @@ export default {
     this.requestSequence += 1
   },
   methods: {
-    open(id, entries) {
+    open(id, entries, template) {
       this.accountSetId = parseId(id) || undefined
       this.sourceEntries = this.cloneEntries(entries)
-      this.formData.categoryId = undefined
-      this.formData.name = ''
-      this.saveMoney = false
+      this.formData.id = template?.id
+      this.formData.categoryId = template?.categoryId
+      this.formData.name = template?.name || ''
+      this.saveMoney = Boolean(template)
       this.categories = []
       this.dialogVisible = true
       this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate())
       return this.getCategoryList().then(() => {
-        this.formData.categoryId = this.categories[0] && this.categories[0].id
+        if (!template) this.formData.categoryId = this.categories[0] && this.categories[0].id
       })
     },
     cloneEntries(entries) {
@@ -133,7 +134,9 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid || !this.accountSetId || !this.formData.categoryId) return
         this.submitting = true
-        FmsVoucherTemplateApi.createVoucherTemplate({
+        const save = this.formData.id ? FmsVoucherTemplateApi.updateVoucherTemplate : FmsVoucherTemplateApi.createVoucherTemplate
+        save({
+          id: this.formData.id,
           accountSetId: parseId(this.accountSetId),
           categoryId: this.formData.categoryId,
           name: this.formData.name,

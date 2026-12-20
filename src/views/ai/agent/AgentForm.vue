@@ -233,11 +233,24 @@
       <el-form-item label="敏感词过滤"><el-switch v-model="formData.sensitiveFilterEnabled" /></el-form-item>
       <el-form-item
         v-if="formData.sensitiveFilterEnabled"
-        label="敏感词配置编号"
+        label="敏感词配置"
         prop="sensitiveWordConfigId"
         :rules="[{ required: true, message: '请选择敏感词配置' }]"
       >
-        <el-input v-model.trim="formData.sensitiveWordConfigId" />
+        <el-select
+          v-model="formData.sensitiveWordConfigId"
+          filterable
+          clearable
+          placeholder="请选择敏感词配置"
+          @visible-change="loadOptions($event, 'sensitive')"
+        >
+          <el-option
+            v-for="item in options.sensitive"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
       </el-form-item>
     </el-form>
     <span slot="footer">
@@ -255,6 +268,7 @@ import { getSimpleToolList } from '@/api/ai/tool'
 import { getSimpleHookList } from '@/api/ai/hook'
 import { getSimpleWorkflowList } from '@/api/ai/workflow'
 import KnowledgeSelect from '../knowledge/components/KnowledgeSelect.vue'
+import { getSimpleSensitiveWordConfigList } from '@/api/ai/safety'
 import { SkillApi } from '@/api/ai/skill'
 import { SandboxApi } from '@/api/ai/sandbox'
 import { AgentApi } from '@/api/ai/agent'
@@ -323,7 +337,7 @@ export default {
       const loaders = {
         skill: SkillApi.getSkillSimpleList,
         workflow: getSimpleWorkflowList,
-
+        sensitive: getSimpleSensitiveWordConfigList,
         tool: getSimpleToolList,
         subAgent: AgentApi.getAgentSimpleList,
         sandbox: SandboxApi.getUsableSandboxConfigSimpleList,
@@ -337,7 +351,10 @@ export default {
       this.formData = { ...initialForm(), ...draft }
       this.visible = true
       this.$nextTick(() => this.$refs.form.clearValidate())
-      if (!id) return
+      if (!id) {
+        if (draft?.sensitiveWordConfigId) this.loadOptions(true, 'sensitive')
+        return
+      }
       this.loading = true
       try {
         const { data } = await AgentApi.getAgentMy(id)
@@ -346,6 +363,7 @@ export default {
           throw new Error('Agent 不存在')
         }
         this.formData = { ...initialForm(), ...data, id: data.id ?? id }
+        if (data.sensitiveWordConfigId) this.loadOptions(true, 'sensitive')
         if (data.sandboxConfigId) this.loadOptions(true, 'sandbox')
         for (const key of ['skill', 'workflow', 'tool', 'subAgent', 'hook']) {
           const field = key + 'Ids'
@@ -363,7 +381,7 @@ export default {
       this.loading = true
       try {
         const save = this.formData.id ? AgentApi.updateAgentMy : AgentApi.createAgentMy
-        await save(this.formData)
+        await save({ ...this.formData, sensitiveWordConfigId: this.formData.sensitiveWordConfigId || undefined })
         this.$message.success('保存成功')
         this.visible = false
         this.$emit('success')

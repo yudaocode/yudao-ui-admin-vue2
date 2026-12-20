@@ -8,7 +8,7 @@
                             type="info"
                             effect="plain"
                           >当前未上工</el-tag></div>
-    <div><el-popover
+    <div v-hasPermi="['mes:pro-workrecord:clock']"><el-popover
       v-if="!isClockIn"
       v-model="clockInPopoverVisible"
       placement="bottom-end"

@@ -491,7 +491,7 @@ export default {
     handleDelete(ids) {
       const values = (ids || []).filter((id) => id !== undefined && id !== null)
       if (!values.length) return
-      this.$modal.delConfirm()
+      this.$modal.confirm('是否确认删除选中的数据？')
         .then(() => PurchaseInApi.deletePurchaseIn(values))
         .then(() => {
           this.$modal.msgSuccess('删除成功')
@@ -511,12 +511,12 @@ export default {
         .catch(() => {})
     },
     handleExport() {
-      this.$modal.exportConfirm()
+      this.$modal.confirm('是否确认导出数据？')
         .then(() => {
           this.exportLoading = true
           return PurchaseInApi.exportPurchaseIn(this.queryParams)
         })
-        .then((response) => download.excel(response.data, '采购入库.xls'))
+        .then((response) => download.excel(response, '采购入库.xls'))
         .catch(() => {})
         .finally(() => {
           this.exportLoading = false

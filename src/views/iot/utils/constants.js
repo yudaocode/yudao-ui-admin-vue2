@@ -30,7 +30,10 @@ export const IotAlertReceiveTypeEnum = {
 }
 /** IoT 设备消息的方法枚举 */
 export const IotDeviceMessageMethodEnum = {
+  RAW_POST: { method: 'thing.raw.post', name: '透传上报', upstream: true },
+  RAW_PUSH: { method: 'thing.raw.push', name: '透传下发', upstream: false },
   // ========== 设备状态 ==========
+  SHADOW_UPDATE: { method: 'thing.shadow.update', name: '设备影子更新', upstream: true },
   STATE_UPDATE: {
     method: 'thing.state.update',
     name: '设备状态更新',
@@ -642,3 +645,41 @@ export const IOT_REDIS_DATA_STRUCTURE_OPTIONS = [
   { label: 'ZSet', value: IotRedisDataStructureEnum.ZSET },
   { label: 'String', value: IotRedisDataStructureEnum.STRING }
 ]
+
+// OPC UA 连接与采集配置
+export const OpcUaSecurityPolicyOptions = [
+  { value: 'Basic256Sha256', label: 'Basic256Sha256' },
+  { value: 'Aes128_Sha256_RsaOaep', label: 'Aes128_Sha256_RsaOaep' },
+  { value: 'Aes256_Sha256_RsaPss', label: 'Aes256_Sha256_RsaPss' }
+]
+
+/** OPC UA 安全模式：用户名认证只能使用 SignAndEncrypt */
+export const OpcUaSecurityModeEnum = {
+  SIGN_AND_ENCRYPT: 'SignAndEncrypt'
+}
+
+export const OpcUaSecurityModeOptions = [
+  { value: OpcUaSecurityModeEnum.SIGN_AND_ENCRYPT, label: 'SignAndEncrypt（签名并加密）' }
+] // OPC UA 安全模式选项
+
+/** OPC UA 认证方式枚举 */
+export const OpcUaAuthTypeEnum = {
+  ANONYMOUS: 1, // 匿名：OPC UA Client 已不支持，只用于识别历史数据
+  USERNAME: 2 // 用户名（账号口令保存在网关本地，按凭据别名引用）
+}
+
+export const OpcUaAuthTypeOptions = [
+  { value: OpcUaAuthTypeEnum.ANONYMOUS, label: '匿名（不支持）' },
+  { value: OpcUaAuthTypeEnum.USERNAME, label: '用户名（网关本地凭据）' }
+] // OPC UA 认证方式选项：只支持用户名认证；匿名只用于展示历史数据
+
+/** OPC UA 采集方式枚举 */
+export const OpcUaCollectModeEnum = {
+  POLL: 1, // Read 轮询
+  SUBSCRIBE: 2 // MonitoredItem 订阅
+}
+
+export const OpcUaCollectModeOptions = [
+  { value: OpcUaCollectModeEnum.SUBSCRIBE, label: '订阅（MonitoredItem）' },
+  { value: OpcUaCollectModeEnum.POLL, label: '轮询（Read）' }
+] // OPC UA 采集方式选项

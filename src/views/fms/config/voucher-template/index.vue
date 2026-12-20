@@ -141,6 +141,12 @@
             <template slot-scope="scope">
               <el-button
                 v-if="isWritable"
+                v-hasPermi="['fms:config:voucher-template:update']"
+                type="text"
+                @click="handleEditTemplate(scope.row)"
+              >编辑</el-button>
+              <el-button
+                v-if="isWritable"
                 v-hasPermi="['fms:config:voucher-template:delete']"
                 class="danger-text"
                 type="text"
@@ -196,10 +202,16 @@ export default {
   created() {
     this.loadAccountSets()
   },
+  activated() {
+    if (this.accountSets.length) this.getList()
+  },
   beforeDestroy() {
     this.requestSequence += 1
   },
   methods: {
+    handleEditTemplate(row) {
+      this.$router.push({ name: 'FmsVoucherTemplateEdit', query: { templateId: row.id }})
+    },
     loadAccountSets() {
       return getAccountSetList().then(response => {
         const rows = response.data

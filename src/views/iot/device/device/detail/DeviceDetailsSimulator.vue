@@ -344,6 +344,53 @@
                 </el-tab-pane>
               </el-tabs>
             </el-tab-pane>
+            <!-- 透传下发 -->
+            <el-tab-pane
+              v-if="canRawSend"
+              label="透传下发"
+              name="raw"
+            >
+              <div>
+                <el-alert
+                  v-if="!rawSupported"
+                  title="HTTP / CoAP / OPC UA 协议的产品不支持透传下发"
+                  type="info"
+                  show-icon
+                  :closable="false"
+                  class="mb-4"
+                />
+                <el-form label-width="90px">
+                  <el-form-item label="载荷 HEX">
+                    <el-input
+                      v-model="rawPayloadHex"
+                      type="textarea"
+                      :rows="4"
+                      :disabled="!rawSupported"
+                      :placeholder="isModbusProduct ? '例如：03 00 00 00 02' : '例如：AA 01 00 DC'"
+                    />
+                  </el-form-item>
+                </el-form>
+                <div class="flex justify-between items-center mt-4">
+                  <span class="text-sm text-gray-600">
+                    <template v-if="isModbusProduct">
+                      填写 Modbus PDU（功能码 + 数据，不含从站地址、CRC、MBAP），5~253 字节
+                    </template>
+                    <template v-else>原样发送给设备，1~4096 字节</template>
+                  </span>
+                  <el-button
+                    type="primary"
+                    :disabled="!rawSupported"
+                    :loading="rawSending"
+                    @click="handleRawPush"
+                  >
+                    发送
+                  </el-button>
+                </div>
+                <div class="text-xs text-gray-500 mt-2">
+                  将真实发送给设备。不提供透传上报的模拟，验证脚本请使用产品详情的「数据解析」调试
+                </div>
+              </div>
+            </el-tab-pane>
           </el-tabs>
         </el-col>
 
@@ -366,6 +413,12 @@ import '@/views/iot/styles/vue2.css'
 import { createIotMessage } from '@/views/iot/utils/ui'
 import { ref, computed } from 'vue'
 import { defineComponent as _defineComponent } from 'vue'
+import { checkPermi } from '@/utils/permission'
+import { ProtocolTypeEnum } from '@/api/iot/product/product'
+import {
+  parseHex, bytesToBase64, MODBUS_PDU_MIN_BYTES, MODBUS_PDU_MAX_BYTES, RAW_PAYLOAD_MAX_BYTES,
+  MODBUS_WRITE_FUNCTION_CODES
+} from '@/views/iot/utils/message'
 import { DeviceApi } from '@/api/iot/device/device'
 import DeviceDetailsMessage from './DeviceDetailsMessage.vue'
 import { DataDefinition } from '@/views/iot/thingmodel/components'
@@ -534,7 +587,75 @@ export default /* @__PURE__*/ _defineComponent({
         message.error(`服务【${String(serviceItem.name)}】调用失败`)
       }
     }
-    const __returned__ = { props, message, activeTab, upstreamTab, downstreamTab, deviceMessageRef, deviceMessageRefreshDelay, formData, getFilteredThingModelList, propertyList, eventList, serviceList, getFormValue, setFormValue, handlePropertyPost, handleEventPost, handleDeviceState, handlePropertySet, handleServiceInvoke, DeviceDetailsMessage, get DataDefinition() { return DataDefinition }, get DeviceStateEnum() { return DeviceStateEnum }, get IotDeviceMessageMethodEnum() { return IotDeviceMessageMethodEnum } }
+    // ========== 透传下发 ==========
+
+    const canRawSend =
+      checkPermi(['iot:device:message-send']) && checkPermi(['iot:device:message-raw-send']) // 是否有透传下发权限：需要同时拥有消息发送、透传下发权限
+    const rawPayloadHex = ref('')
+    const rawSending = ref(false)
+
+    const isModbusProduct = computed(() =>
+      [ProtocolTypeEnum.MODBUS_TCP_CLIENT, ProtocolTypeEnum.MODBUS_TCP_SERVER].includes(
+        props.product.protocolType
+      )
+    ) // 是否为 Modbus 产品：载荷为 Modbus PDU
+
+    /** 是否支持透传下发：HTTP、CoAP 不支持；OPC UA 一期只读，也不支持 */
+    const rawSupported = computed(
+      () =>
+        ![ProtocolTypeEnum.HTTP, ProtocolTypeEnum.COAP, ProtocolTypeEnum.OPC_UA_CLIENT].includes(
+          props.product.protocolType
+        )
+    )
+
+    /** 透传下发：确认后真实发送给设备；Modbus 写操作额外确认功能码和地址 */
+    async function handleRawPush() {
+      if (!canRawSend || !rawSupported.value || rawSending.value) return
+      // 1. 校验载荷
+      const bytes = parseHex(rawPayloadHex.value)
+      if (!bytes) {
+        message.warning('请输入合法的 HEX（偶数位十六进制字符，允许空格）')
+        return
+      }
+      const minBytes = isModbusProduct.value ? MODBUS_PDU_MIN_BYTES : 1
+      const maxBytes = isModbusProduct.value ? MODBUS_PDU_MAX_BYTES : RAW_PAYLOAD_MAX_BYTES
+      if (bytes.length < minBytes || bytes.length > maxBytes) {
+        message.warning(`载荷需为 ${minBytes}~${maxBytes} 字节，当前 ${bytes.length} 字节`)
+        return
+      }
+
+      // 2. 二次确认
+      try {
+        await message.confirm(`将真实发送给设备（${bytes.length} 字节），确认发送？`)
+        const writeName = isModbusProduct.value ? MODBUS_WRITE_FUNCTION_CODES[bytes[0]] : undefined
+        if (writeName) {
+          const functionCode = bytes[0].toString(16).toUpperCase().padStart(2, '0')
+          const address = (bytes[1] << 8) | bytes[2]
+          const addressHex = address.toString(16).toUpperCase().padStart(4, '0')
+          await message.confirm(
+            `这是 Modbus 写操作：功能码 0x${functionCode}（${writeName}），地址 ${address}（0x${addressHex}）。确认写入设备？`,
+            '写操作确认'
+          )
+        }
+      } catch (error) {
+        if (error === 'cancel' || error === 'close') return
+        throw error
+      }
+      // 3. 发送
+      rawSending.value = true
+      try {
+        await DeviceApi.sendDeviceMessage({
+          deviceId: props.device.id,
+          method: IotDeviceMessageMethodEnum.RAW_PUSH.method,
+          params: { payload: bytesToBase64(bytes) }
+        })
+        message.success('透传下发成功')
+        deviceMessageRef.value?.refresh(deviceMessageRefreshDelay)
+      } finally {
+        rawSending.value = false
+      }
+    }
+    const __returned__ = { canRawSend, rawPayloadHex, rawSending, rawSupported, isModbusProduct, handleRawPush, props, message, activeTab, upstreamTab, downstreamTab, deviceMessageRef, deviceMessageRefreshDelay, formData, getFilteredThingModelList, propertyList, eventList, serviceList, getFormValue, setFormValue, handlePropertyPost, handleEventPost, handleDeviceState, handlePropertySet, handleServiceInvoke, DeviceDetailsMessage, get DataDefinition() { return DataDefinition }, get DeviceStateEnum() { return DeviceStateEnum }, get IotDeviceMessageMethodEnum() { return IotDeviceMessageMethodEnum } }
     Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
     return __returned__
   }

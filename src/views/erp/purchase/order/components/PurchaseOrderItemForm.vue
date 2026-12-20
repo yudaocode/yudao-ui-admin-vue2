@@ -105,7 +105,7 @@
               <el-input-number
                 v-model="scope.row.productPrice"
                 controls-position="right"
-                :min="0.01"
+                :min="0"
                 :precision="2"
                 style="width: 100%"
               />
@@ -234,7 +234,16 @@ export default {
       formRules: {
         productId: [{ required: true, message: '产品不能为空', trigger: 'change' }],
         productPrice: [{ required: true, message: '产品单价不能为空', trigger: 'blur' }],
-        count: [{ required: true, message: '产品数量不能为空', trigger: 'blur' }]
+        count: [
+          { required: true, message: '产品数量不能为空', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              const valid = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0
+              callback(valid ? undefined : new Error('产品数量必须大于 0'))
+            },
+            trigger: 'blur'
+          }
+        ]
       }
     }
   },
@@ -301,7 +310,7 @@ export default {
       if (product) {
         row.productUnitName = product.unitName
         row.productBarCode = product.barCode
-        row.productPrice = product.purchasePrice
+        row.productPrice = product.purchasePrice ?? undefined
       } else {
         row.productUnitName = undefined
         row.productBarCode = undefined
@@ -320,17 +329,17 @@ export default {
     },
     recalculate() {
       (this.formData || []).forEach((item) => {
-        const price = Number(item.productPrice)
+        const price = item.productPrice == null ? undefined : Number(item.productPrice)
         const count = Number(item.count)
         if (Number.isFinite(price) && Number.isFinite(count)) {
-          item.totalProductPrice = this.round(price * count)
+          this.$set(item, 'totalProductPrice', this.round(price * count))
           const taxPercent = Number(item.taxPercent) || 0
-          item.taxPrice = this.round(item.totalProductPrice * taxPercent / 100)
-          item.totalPrice = this.round(item.totalProductPrice + item.taxPrice)
+          this.$set(item, 'taxPrice', this.round(item.totalProductPrice * taxPercent / 100))
+          this.$set(item, 'totalPrice', this.round(item.totalProductPrice + item.taxPrice))
         } else {
-          item.totalProductPrice = undefined
-          item.taxPrice = undefined
-          item.totalPrice = undefined
+          this.$set(item, 'totalProductPrice', undefined)
+          this.$set(item, 'taxPrice', undefined)
+          this.$set(item, 'totalPrice', undefined)
         }
       })
     },

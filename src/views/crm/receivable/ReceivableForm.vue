@@ -150,6 +150,7 @@
 </template>
 
 <script>
+import { checkPermi } from '@/utils/permission'
 import * as ReceivableApi from '@/api/crm/receivable'
 import * as ReceivablePlanApi from '@/api/crm/receivable/plan'
 import * as CustomerApi from '@/api/crm/customer'
@@ -204,15 +205,27 @@ export default {
         this.customerList = (optionResults[1]).data
         if (id !== undefined && id !== null) {
           const data = (await ReceivableApi.getReceivable(id)).data
-          if (data) this.formData = Object.assign(blank(), data, { contractId: data.contractId || (data.contract && data.contract.id) })
+          if (data?.auditStatus !== 0) {
+            this.$modal.msgWarning('仅草稿状态的回款可以编辑')
+            this.dialogVisible = false
+            return
+          }
+          this.formData = Object.assign(blank(), data)
         }
         if (this.formType === 'create') this.formData.ownerUserId = this.$store.getters.userId
         // 从回款计划创建时先设置关联键，再加载合同/计划选项，确保下拉框可见且可编辑。
-        if (receivablePlan && !this.formData.customerId) this.formData.customerId = receivablePlan.customerId
-        if (receivablePlan && !this.formData.contractId) this.formData.contractId = receivablePlan.contractId
+        if (!id && receivablePlan && !this.formData.customerId) this.formData.customerId = receivablePlan.customerId
+        if (!id && receivablePlan && !this.formData.contractId) this.formData.contractId = receivablePlan.contractId
         if (this.formData.customerId) await this.loadContracts(this.formData.customerId)
-        if (this.formData.contractId) await this.loadPlans(this.formData.customerId, this.formData.contractId)
-        if (receivablePlan) this.applyPlan(receivablePlan)
+        if (!id && this.formData.contractId) {
+          await this.handleContractChange(this.formData.contractId)
+        } else if (this.formData.contractId && this.formData.planId && checkPermi(['crm:receivable-plan:query'])) {
+          await this.loadPlans(this.formData.customerId, this.formData.contractId)
+        }
+        if (!id && receivablePlan?.id) this.applyPlan(receivablePlan)
+      } catch (error) {
+        this.dialogVisible = false
+        throw error
       } finally { this.formLoading = false }
     },
     async handleCustomerChange(customerId) {
@@ -232,9 +245,9 @@ export default {
       this.formData.planId = undefined
       this.planList = []
       if (contractId) {
-        await this.loadPlans(this.formData.customerId, contractId)
-        const contract = this.contractList.find(item => item.id === contractId)
-        if (contract && this.formType === 'create' && contract.totalReceivablePrice !== undefined) this.formData.price = Number(contract.totalPrice || 0) - Number(contract.totalReceivablePrice || 0)
+        if (checkPermi(['crm:receivable-plan:query'])) await this.loadPlans(this.formData.customerId, contractId)
+        const contract = this.contractList.find(item => String(item.id) === String(contractId))
+        if (contract && this.formType === 'create') this.formData.price = Number(contract.totalPrice || 0) - Number(contract.totalReceivablePrice || 0)
       }
     },
     async loadPlans(customerId, contractId) {

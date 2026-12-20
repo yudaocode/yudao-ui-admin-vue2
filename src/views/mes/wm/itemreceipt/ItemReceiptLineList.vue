@@ -80,7 +80,7 @@
         v-if="isStock"
         :biz-id="scope.row.batchId"
         :biz-code="scope.row.batchCode"
-        biz-type="ITEM_BATCH"
+        biz-type="BATCH"
       /></template></el-table-column>
     </el-table>
     <Pagination

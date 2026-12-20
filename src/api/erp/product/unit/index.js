@@ -60,3 +60,16 @@ export function exportProductUnit(query) {
     responseType: 'blob'
   })
 }
+
+// 下载产品单位导入模板
+export function importProductUnitTemplate() {
+  return request({ url: '/erp/product-unit/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 产品单位导入
+export function importProductUnit(file, updateSupport) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('updateSupport', updateSupport)
+  return request({ url: '/erp/product-unit/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

@@ -41,7 +41,7 @@
           v-if="isStock"
           label="操作"
           align="center"
-          width="120"
+          width="190"
           fixed="right"
         >
           <template slot-scope="scope">
@@ -55,7 +55,12 @@
               type="text"
               @click="handleDelete(scope.row.id)"
             >删除</el-button>
-          <!-- TODO @芋艿：【保留】标签打印 -->
+            <printer-label
+              v-if="scope.row.batchId"
+              :biz-id="scope.row.batchId"
+              :biz-code="scope.row.batchCode"
+              biz-type="BATCH"
+            />
           </template>
         </el-table-column>
       </el-table>
@@ -65,9 +70,11 @@
 
 <script>
 import { ref, computed, onMounted, toRefs, getCurrentInstance } from 'vue'
+import { PrinterLabel } from '@/views/mes/wm/barcode/components'
 import { WmProductIssueDetailApi } from '@/api/mes/wm/productissue/detail'
 export default {
   name: 'ProductIssueDetailList',
+  components: { PrinterLabel },
   props: { 'issueId': { type: Number, required: true }, 'lineId': { type: Number, required: true }, 'itemId': { type: Number, required: true }, 'formType': { type: String, required: true }},
   setup(props, { emit }) {
     const vm = getCurrentInstance().proxy

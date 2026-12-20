@@ -190,6 +190,13 @@
                   : 'JSON 对象，需指定 host、username、authType、认证信息和 hostKeyFingerprint'
               "
             />
+            <div
+              v-if="form.backendType === 2"
+              class="el-form-item__tip"
+            >
+              支持 Linux（bash）和 Windows（OpenSSH 服务端、PowerShell 5.1）。建议使用专用的非管理员账号，
+              填写主机域名或 IP，并向管理员核对 SSH 主机公钥的 SHA256 指纹。
+            </div>
           </el-form-item>
           <el-form-item label="授权用户">
             <el-select

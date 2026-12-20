@@ -313,7 +313,7 @@ export default {
       if (!this.queryParams.endMonth) return
       this.exportLoading = true
       FmsCashFlowStatementApi.exportCashFlowStatement(this.queryParams).then(response => {
-        this.$download.excel(response.data, '现金流量表-' + this.periodLabel + '.xls')
+        this.$download.excel(response, '现金流量表-' + this.periodLabel + '.xls')
       }).finally(() => {
         this.exportLoading = false
       })

@@ -49,6 +49,17 @@
           />
         </el-tab-pane>
         <el-tab-pane
+          v-if="checkPermi(['iot:device:shadow-query'])"
+          label="设备影子"
+          name="shadow"
+        >
+          <DeviceDetailsShadow
+            v-if="activeTab === 'shadow'"
+            :device-id="device.id"
+            :thing-model-list="thingModelList"
+          />
+        </el-tab-pane>
+        <el-tab-pane
           label="模拟设备"
           name="simulator"
         >
@@ -85,6 +96,17 @@
             :thing-model-list="thingModelList"
           />
         </el-tab-pane>
+        <el-tab-pane
+          v-if="product.protocolType === ProtocolTypeEnum.OPC_UA_CLIENT"
+          label="OPC UA 配置"
+          name="opcua"
+        >
+          <DeviceOpcUaConfig
+            v-if="activeTab === 'opcua'"
+            :device="device"
+            :thing-model-list="thingModelList"
+          />
+        </el-tab-pane>
       </el-tabs>
     </el-col>
 
@@ -107,6 +129,9 @@ import DeviceDetailsThingModel from './DeviceDetailsThingModel.vue'
 import DeviceDetailsMessage from './DeviceDetailsMessage.vue'
 import DeviceDetailsSimulator from './DeviceDetailsSimulator.vue'
 import DeviceDetailConfig from './DeviceDetailConfig.vue'
+import { checkPermi } from '@/utils/permission'
+import DeviceDetailsShadow from './DeviceDetailsShadow.vue'
+import DeviceOpcUaConfig from './DeviceOpcUaConfig.vue'
 import DeviceModbusConfig from './DeviceModbusConfig.vue'
 import DeviceDetailsSubDevice from './DeviceDetailsSubDevice.vue'
 export default /* @__PURE__*/ _defineComponent({
@@ -119,6 +144,8 @@ export default /* @__PURE__*/ _defineComponent({
     DeviceDetailsMessage,
     DeviceDetailsSimulator,
     DeviceDetailConfig,
+    DeviceDetailsShadow,
+    DeviceOpcUaConfig,
     DeviceModbusConfig
   },
   __name: 'index',
@@ -172,7 +199,7 @@ export default /* @__PURE__*/ _defineComponent({
       await getDeviceData()
       activeTab.value = route.query.tab || 'info'
     })
-    const __returned__ = { route, message, id, loading, product, device, activeTab, thingModelList, getDeviceData, getProductData, getThingModelList, delView, router, currentRoute, get DeviceTypeEnum() { return DeviceTypeEnum }, get ProtocolTypeEnum() { return ProtocolTypeEnum }, DeviceDetailsHeader, DeviceDetailsInfo, DeviceDetailsThingModel, DeviceDetailsMessage, DeviceDetailsSimulator, DeviceDetailConfig, DeviceModbusConfig, DeviceDetailsSubDevice }
+    const __returned__ = { checkPermi, route, message, id, loading, product, device, activeTab, thingModelList, getDeviceData, getProductData, getThingModelList, delView, router, currentRoute, get DeviceTypeEnum() { return DeviceTypeEnum }, get ProtocolTypeEnum() { return ProtocolTypeEnum }, DeviceDetailsHeader, DeviceDetailsInfo, DeviceDetailsThingModel, DeviceDetailsMessage, DeviceDetailsSimulator, DeviceDetailConfig, DeviceModbusConfig, DeviceDetailsSubDevice }
     Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
     return __returned__
   }

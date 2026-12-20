@@ -1,5 +1,13 @@
 <template>
   <div class="app-container">
+    <el-button
+      v-if="!readonly && leaveId"
+      v-hasPermi="['bpm:oa-leave:create']"
+      type="primary"
+      plain
+      class="mb10"
+      @click="$router.push({ name: 'OALeaveCreate', query: { id: leaveId, type: 'update' } })"
+    >编辑</el-button>
     <el-descriptions
       v-loading="detailLoading"
       :column="1"
@@ -25,6 +33,7 @@
 </template>
 
 <script>
+import { parseId } from '@/utils/id'
 import { getLeave } from '@/api/bpm/leave'
 import { DICT_TYPE } from '@/utils/dict'
 export default {
@@ -32,6 +41,7 @@ export default {
   components: {
   },
   props: {
+    readonly: Boolean,
     id: {
       type: [String, Number],
       default: undefined
@@ -46,8 +56,8 @@ export default {
     }
   },
   created() {
-    this.leaveId = this.id || this.$route.query.id
-    this.getInfo()
+    this.leaveId = parseId(this.id || this.$route.query.id)
+    if (this.leaveId) this.getInfo()
   },
   methods: {
     /** 获得请假信息 */

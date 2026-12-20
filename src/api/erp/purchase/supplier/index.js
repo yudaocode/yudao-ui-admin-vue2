@@ -8,3 +8,16 @@ export function createSupplier(data) { return request({ url: '/erp/supplier/crea
 export function updateSupplier(data) { return request({ url: '/erp/supplier/update', method: 'put', data }) }
 export function deleteSupplier(id) { return request({ url: '/erp/supplier/delete?id=' + id, method: 'delete' }) }
 export function exportSupplier(query) { return request({ url: '/erp/supplier/export-excel', method: 'get', params: query, responseType: 'blob' }) }
+
+// 下载供应商导入模板
+export function importSupplierTemplate() {
+  return request({ url: '/erp/supplier/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 供应商导入
+export function importSupplier(file, updateSupport) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('updateSupport', updateSupport)
+  return request({ url: '/erp/supplier/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

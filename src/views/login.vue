@@ -57,20 +57,22 @@
             >
               <el-form-item
                 v-if="tenantEnable"
-                prop="tenantName"
+                prop="tenantId"
               >
-                <el-input
-                  v-model="loginForm.tenantName"
-                  type="text"
-                  auto-complete="off"
-                  placeholder="租户"
+                <el-select
+                  v-model="loginForm.tenantId"
+                  filterable
+                  placeholder="请选择租户"
+                  style="width: 100%"
+                  @change="selectTenant"
                 >
-                  <svg-icon
-                    slot="prefix"
-                    icon-class="tree"
-                    class="el-input__icon input-icon"
+                  <el-option
+                    v-for="tenant in tenantList"
+                    :key="tenant.id"
+                    :label="tenant.name"
+                    :value="tenant.id"
                   />
-                </el-input>
+                </el-select>
               </el-form-item>
               <!-- 账号密码登录 / 注册 共用 -->
               <div v-if="loginForm.loginType === 'uname' || loginForm.loginType === 'register'">
@@ -172,7 +174,7 @@
                     auto-complete="off"
                     placeholder="短信验证码"
                     class="sms-login-mobile-code-prefix"
-                    @keyup.enter.native="handleLogin"
+                    @keyup.enter.native="getCode"
                   >
                     <svg-icon
                       slot="prefix"
@@ -380,19 +382,20 @@
 </template>
 
 <script>
-import { getTenantByWebsite, getTenantIdByName, sendSmsCode, socialAuthRedirect } from '@/api/login'
+import { sendSmsCode, socialAuthRedirect } from '@/api/login'
 import { register, smsResetPassword } from '@/api/login'
 import { SystemUserSocialTypeEnum } from '@/utils/constants'
 import { buildSocialRedirectUri } from '@/utils/social'
-import { parseId } from '@/utils/id'
-import { getCaptchaEnable, getTenantEnable } from '@/utils/ruoyi'
+import loginTenant from './loginTenant'
+import { getCaptchaEnable } from '@/utils/ruoyi'
 import {
   getPassword,
   getRememberMe, getTenantName,
   getUsername,
   removePassword, removeRememberMe, removeTenantName,
   removeUsername,
-  setPassword, setRememberMe, setTenantId, setTenantName,
+  setPassword, setRememberMe, setTenantName,
+  removeVisitTenantId,
   setToken,
   setUsername
 } from '@/utils/auth'
@@ -405,11 +408,11 @@ export default {
     Verify,
     QrcodeLogin
   },
+  mixins: [loginTenant],
   data() {
     return {
       codeUrl: '',
       captchaEnable: true,
-      tenantEnable: true,
       mobileCodeTimer: 0,
       loginForm: {
         loginType: 'uname',
@@ -423,7 +426,8 @@ export default {
         resetCode: '',
         checkPassword: '',
         rememberMe: false,
-        tenantName: '芋道源码'
+        tenantId: undefined,
+        tenantName: process.env.VUE_APP_DEFAULT_LOGIN_TENANT || '芋道源码'
       },
       scene: 21,
       resetScene: 23, // 后台用户 - 忘记密码
@@ -447,25 +451,7 @@ export default {
             }, trigger: 'blur'
           }
         ],
-        tenantName: [
-          { required: true, trigger: 'blur', message: '租户不能为空' },
-          {
-            validator: (rule, value, callback) => {
-              // debugger
-              getTenantIdByName(value).then(res => {
-                const tenantId = res.data
-                if (tenantId && tenantId >= 0) {
-                  // 设置租户
-                  setTenantId(tenantId)
-                  callback()
-                } else {
-                  callback('租户不存在')
-                }
-              })
-            },
-            trigger: 'blur'
-          }
-        ]
+        tenantId: [{ required: true, trigger: 'change', message: '请选择租户' }]
       },
       loading: false,
       redirect: undefined,
@@ -512,39 +498,14 @@ export default {
     }
   },
   created() {
-    // 租户开关
-    this.tenantEnable = getTenantEnable()
-    let tenantReady = Promise.resolve()
-    if (this.tenantEnable) {
-      tenantReady = getTenantIdByName(this.loginForm.tenantName).then(res => { // 设置租户
-        const tenantId = res.data
-        if (tenantId && tenantId >= 0) {
-          setTenantId(tenantId)
-        }
-      })
-    }
     // 验证码开关
     this.captchaEnable = getCaptchaEnable()
     // 重定向地址
-    this.redirect = typeof this.$route.query.redirect === 'string' ? this.$route.query.redirect : undefined
+    this.redirect = this.getLoginRedirect(this.$route.query.redirect)
     this.getCookie()
-    // 根据域名识别租户
-    this._tenantReady = Promise.all([tenantReady.catch(() => {}), this.getTenantByWebsite()])
+    this._tenantReady = this.loadLoginTenants()
   },
   methods: {
-    /** 根据域名，获得租户信息 */
-    async getTenantByWebsite() {
-      if (!this.tenantEnable) return
-      try {
-        const tenant = (await getTenantByWebsite(location.host)).data
-        if (tenant) {
-          this.loginForm.tenantName = tenant.name
-          setTenantId(tenant.id)
-        }
-      } catch (e) {
-        // 域名未绑定租户时忽略，保持手工输入
-      }
-    },
     // 校验两次输入的密码是否一致
     equalToPassword(rule, value, callback) {
       if (this.loginForm.password !== value) {
@@ -556,22 +517,8 @@ export default {
     async beforeLoginTabLeave(name) {
       if (name !== 'qrcode' || !this.tenantEnable) return true
       await this._tenantReady
-      const tenantName = this.loginForm.tenantName.trim()
-      if (!tenantName) {
-        this.$message.warning('请输入租户名称')
-        return Promise.reject()
-      }
-      try {
-        const tenantId = parseId((await getTenantIdByName(tenantName)).data)
-        if (tenantId == null) {
-          this.$message.warning('租户不存在')
-          return Promise.reject()
-        }
-        setTenantId(tenantId)
-        return true
-      } catch {
-        return Promise.reject()
-      }
+      if (!this.validateTenant()) return Promise.reject()
+      return true
     },
     handleTabClick() {
       this.$nextTick(() => this.$refs.loginForm && this.$refs.loginForm.clearValidate())
@@ -619,7 +566,7 @@ export default {
     },
     handleLogin(captchaParams) {
       this.$refs.loginForm.validate(valid => {
-        if (valid) {
+        if (valid && !this.loading && this.validateTenant()) {
           this.loading = true
           // 设置 Cookie
           if (this.loginForm.rememberMe) {
@@ -647,49 +594,26 @@ export default {
       })
     },
     async doSocialLogin(socialTypeEnum) {
-      // 设置登录中
+      await this._tenantReady
+      if (this.loading || !this.validateTenant()) return
       this.loading = true
-      let tenant = false
-      if (this.tenantEnable) {
-        await this.$prompt('请输入租户名称', '提示', {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消'
-        }).then(async({ value }) => {
-          await getTenantIdByName(value).then(res => {
-            const tenantId = res.data
-            tenant = true
-            if (tenantId && tenantId >= 0) {
-              setTenantId(tenantId)
-            }
-          })
-        }).catch(() => {
-          // 取消登录按钮 loading状态
-          this.loading = false
-
-          return false
-        })
-      } else {
-        tenant = true
-      }
-      if (tenant) {
-        // 计算 redirectUri
+      try {
         const redirectUri = buildSocialRedirectUri(this.$router.resolve('/social-login').href, {
           type: socialTypeEnum.type,
           redirect: this.redirect || '/'
         })
-        // 进行跳转
-        socialAuthRedirect(socialTypeEnum.type, encodeURIComponent(redirectUri)).then((res) => {
-          // console.log(res.url);
-          window.location.href = res.data
-        })
+        const { data } = await socialAuthRedirect(socialTypeEnum.type, encodeURIComponent(redirectUri))
+        window.location.href = data
+      } finally {
+        this.loading = false
       }
     },
     /** ========== 以下为升级短信登录 ========== */
     getSmsCode() {
-      if (this.mobileCodeTimer > 0) return
-      this.$refs.loginForm.validate(valid => {
-        if (!valid) return
-        sendSmsCode(this.loginForm.mobile, this.scene, this.loginForm.uuid, this.loginForm.code).then(res => {
+      if (this.mobileCodeTimer > 0 || !this.validateTenant()) return
+      this.$refs.loginForm.validateField('mobile', message => {
+        if (message) return
+        sendSmsCode(this.loginForm.mobile, this.scene).then(res => {
           this.$modal.msgSuccess('获取验证码成功')
           this.mobileCodeTimer = 60
           const msgTimer = setInterval(() => {
@@ -705,11 +629,10 @@ export default {
     // 提交注册（图形验证码通过后触发）
     handleRegister(captchaParams) {
       this.$refs.loginForm.validate(valid => {
-        if (!valid) {
+        if (!valid || this.loading || !this.validateTenant()) {
           return
         }
         this.loading = true
-        // 租户编号在 tenantName 的校验器里已经设置
         register({
           tenantName: this.loginForm.tenantName,
           username: this.loginForm.username,
@@ -719,6 +642,7 @@ export default {
           captchaVerification: captchaParams.captchaVerification
         }).then(res => {
           // 注册即登录：设置 token 并跳转
+          removeVisitTenantId()
           setToken(res.data)
           return this.$router.push({ path: this.redirect || '/' }).finally(() => {
             this.loading = false
@@ -731,7 +655,7 @@ export default {
     /** ========== 以下为升级忘记密码 ========== */
     // 获取重置密码的短信验证码
     getResetSmsCode() {
-      if (this.mobileCodeTimer > 0) return
+      if (this.mobileCodeTimer > 0 || !this.validateTenant()) return
       this.$refs.loginForm.validateField('mobile', (message) => {
         if (message) return
         // 情况一，未开启：则直接发送验证码
@@ -745,6 +669,7 @@ export default {
     },
     // 发送重置密码的短信验证码（图形验证码通过后触发）
     sendResetSmsCode(captchaParams) {
+      if (!this.validateTenant()) return
       sendSmsCode(this.loginForm.mobile, this.resetScene, captchaParams.captchaVerification).then(res => {
         this.$modal.msgSuccess('获取验证码成功')
         this.mobileCodeTimer = 60
@@ -759,7 +684,7 @@ export default {
     // 重置密码
     handleResetPassword() {
       this.$refs.loginForm.validate(valid => {
-        if (!valid) {
+        if (!valid || this.loading || !this.validateTenant()) {
           return
         }
         this.loading = true

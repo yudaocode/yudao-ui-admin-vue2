@@ -162,6 +162,7 @@
       <div class="field-permission-title">
         <span>字段名称</span>
         <span class="permission-actions">
+          <span aria-hidden="true" />
           <el-button
             type="text"
             size="mini"
@@ -192,8 +193,18 @@
           v-model="item.permission"
           @change="updateElementExtensions"
         >
-          <el-radio :label="fieldPermission.READ"><span class="sr-only">只读</span></el-radio>
-          <el-radio :label="fieldPermission.WRITE"><span class="sr-only">可编辑</span></el-radio>
+          <el-radio
+            :style="{ visibility: item.field.includes('.') ? 'visible' : 'hidden' }"
+            label=""
+          >继承</el-radio>
+          <el-radio
+            :label="fieldPermission.READ"
+            :disabled="isPermissionDisabled(fieldsPermissionEl, item.field, fieldPermission.READ)"
+          ><span class="sr-only">只读</span></el-radio>
+          <el-radio
+            :label="fieldPermission.WRITE"
+            :disabled="isPermissionDisabled(fieldsPermissionEl, item.field, fieldPermission.WRITE)"
+          ><span class="sr-only">可编辑</span></el-radio>
           <el-radio :label="fieldPermission.NONE"><span class="sr-only">隐藏</span></el-radio>
         </el-radio-group>
       </div>
@@ -230,6 +241,7 @@
 </template>
 
 <script>
+import { expandPermissionFields, isPermissionDisabled, normalizeFieldPermissions } from '@/components/SimpleProcessDesignerV2/src/formPermission'
 import {
   ASSIGN_EMPTY_HANDLER_TYPES,
   ASSIGN_START_USER_HANDLER_TYPES,
@@ -369,6 +381,7 @@ export default {
     await this.loadUsers()
   },
   methods: {
+    isPermissionDisabled,
     bpmn() {
       return typeof window !== 'undefined' && window.bpmnInstances ? window.bpmnInstances : null
     },
@@ -477,16 +490,17 @@ export default {
         this.fieldsPermissionEl = existing.slice()
         return
       }
-      this.fieldsPermissionEl = parsed.map((field) => {
+      this.fieldsPermissionEl = expandPermissionFields(parsed, unwrap(this.formFieldsRef)).map((field) => {
         const found = existing.find((item) => extensionAttribute(item, 'flowable:field', item.field) === field.field)
         return instance.moddle.create(`${this.prefix}:FieldsPermission`, {
           'flowable:field': field.field,
           'flowable:title': field.title,
           'flowable:permission': found
             ? String(extensionAttribute(found, 'flowable:permission', found.permission || FieldPermissionType.READ))
-            : FieldPermissionType.READ
+            : field.field.includes('.') ? '' : FieldPermissionType.READ
         })
       })
+      normalizeFieldPermissions(this.fieldsPermissionEl)
     },
     resetCustomConfigList() {
       const element = this.actualElement()
@@ -608,11 +622,12 @@ export default {
     },
     updatePermission(permission) {
       this.fieldsPermissionEl.forEach((item) => {
-        item.permission = permission
+        item.permission = item.field.includes('.') ? '' : permission
       })
       this.updateElementExtensions()
     },
     updateElementExtensions() {
+      normalizeFieldPermissions(this.fieldsPermissionEl)
       const instance = this.bpmn()
       if (!this.supportsFlowableExtensions || !instance || !instance.moddle || !instance.modeling || !this.element) return
       const managed = [
@@ -623,7 +638,7 @@ export default {
         this.assignEmptyUserIdsEl,
         this.approveTypeEl,
         ...this.buttonsSettingEl,
-        ...this.fieldsPermissionEl,
+        ...this.fieldsPermissionEl.filter(item => item.permission),
         this.signEnableEl,
         this.reasonRequireEl
       ].filter(Boolean)
@@ -691,19 +706,22 @@ export default {
   margin: 0 10px;
 }
 
-.permission-actions {
-  display: flex;
+.permission-actions,
+.field-setting-item .el-radio-group {
+  display: grid;
+  grid-template-columns: repeat(4, 60px);
+  justify-items: center;
   align-items: center;
 }
 
-.field-setting-item .el-radio-group {
-  display: flex;
-  width: 190px;
-  justify-content: space-around;
+/* 隐藏文字仍占用 Element UI 的标签内边距，单选圆点需与表头居中对齐 */
+.field-setting-item .el-radio:not(:first-child) ::v-deep .el-radio__label {
+  padding-left: 0;
 }
 
+.permission-actions .el-button,
 .field-setting-item .el-radio {
-  margin-right: 4px;
+  margin: 0;
 }
 
 .sr-only {

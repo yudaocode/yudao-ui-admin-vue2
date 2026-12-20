@@ -178,6 +178,7 @@
       @pagination="getList"
     />
 
+    <NoticePushForm ref="pushForm" />
     <NoticeForm
       ref="noticeForm"
       @success="getList"
@@ -186,13 +187,14 @@
 </template>
 
 <script>
-import { deleteNotice, deleteNoticeList, getNoticePage, pushNotice } from '@/api/system/notice'
+import { deleteNotice, deleteNoticeList, getNoticePage } from '@/api/system/notice'
+import NoticePushForm from './NoticePushForm'
 import NoticeForm from './NoticeForm'
 import { DICT_TYPE, getDictDatas } from '@/utils/dict'
 
 export default {
   name: 'SystemNotice',
-  components: { NoticeForm },
+  components: { NoticeForm, NoticePushForm },
   data() {
     return {
       DICT_TYPE,
@@ -267,11 +269,7 @@ export default {
       this.checkedIds = records.map(item => item.id)
     },
     handlePush(id) {
-      this.$modal
-        .confirm('是否推送所选中通知？')
-        .then(() => pushNotice(id))
-        .then(() => this.$modal.msgSuccess('推送成功'))
-        .catch(() => {})
+      this.$refs.pushForm.open(id)
     }
   }
 }

@@ -167,7 +167,8 @@
           提 交
         </el-button>
         <el-button
-          v-if="isFinish"
+          v-if="isFinish && formData.status === MesWmSalesNoticeStatusEnum.APPROVED"
+          v-hasPermi="['mes:wm-product-sales:create']"
           type="success"
           :disabled="formLoading"
           @click="handleFinish"
@@ -252,6 +253,9 @@ export default {
         formLoading.value = true
         try {
           formData.value = (await WmSalesNoticeApi.getSalesNotice(id)).data
+        } catch (error) {
+          dialogVisible.value = false
+          throw error
         } finally {
           formLoading.value = false
         }
@@ -309,9 +313,10 @@ export default {
         formLoading.value = false
       }
     }
-    /** 执行出库操作（暂未实现） */
+    /** 执行出库：带入发货通知单，打开销售出库新增 */
     const handleFinish = () => {
-      message.info('执行出库功能暂时不支持，敬请期待！')
+      dialogVisible.value = false
+      vm.$router.push({ name: 'MesWmProductSales', query: { noticeId: String(formData.value.id) }})
     }
     /** 重置表单 */
     const resetForm = () => {

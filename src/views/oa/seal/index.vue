@@ -416,7 +416,7 @@ export default {
       this.$refs.detail.open(id)
     },
     handleDelete(id) {
-      return this.$modal.delConfirm().then(() => {
+      return this.$modal.confirm('是否确认删除选中的数据？').then(() => {
         return SealApi.deleteSeal(id)
       }).then(() => {
         this.$modal.msgSuccess('删除成功')

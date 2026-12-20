@@ -515,7 +515,7 @@ export default {
           this.exportLoading = true
           return SaleReturnApi.exportSaleReturn(this.queryParams)
         })
-        .then((response) => download.excel(response.data, '销售退货.xls'))
+        .then((response) => download.excel(response, '销售退货.xls'))
         .catch(() => {})
         .finally(() => {
           this.exportLoading = false

@@ -309,7 +309,7 @@ export default {
         await this.$modal.confirm('是否确认导出商品状况数据？')
         this.exportLoading = true
         const response = await ProductStatisticsApi.exportProductStatisticsExcel({ times: times.slice() })
-        download.excel(response.data, '商品状况.xls')
+        download.excel(response, '商品状况.xls')
       } catch (error) {
         // 用户取消导出时无需提示；请求异常由全局请求拦截器统一处理。
       } finally {

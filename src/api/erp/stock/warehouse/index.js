@@ -69,3 +69,16 @@ export function exportWarehouse(query) {
     responseType: 'blob'
   })
 }
+
+// 下载仓库导入模板
+export function importWarehouseTemplate() {
+  return request({ url: '/erp/warehouse/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 仓库导入
+export function importWarehouse(file, updateSupport) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('updateSupport', updateSupport)
+  return request({ url: '/erp/warehouse/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

@@ -139,6 +139,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_APP.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_APP.code)"
             />
             <el-button
@@ -146,6 +147,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_APP.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_APP.code)"
             />
           </template>
@@ -160,6 +162,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_PC.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_PC.code)"
             />
             <el-button
@@ -167,6 +170,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_PC.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_PC.code)"
             />
           </template>
@@ -181,6 +185,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_WAP.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_WAP.code)"
             />
             <el-button
@@ -188,6 +193,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_WAP.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_WAP.code)"
             />
           </template>
@@ -202,6 +208,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_QR.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_QR.code)"
             />
             <el-button
@@ -209,6 +216,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_QR.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_QR.code)"
             />
           </template>
@@ -223,6 +231,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row,payChannelEnum.ALIPAY_BAR.code)"
               @click="handleChannel(scope.row,payChannelEnum.ALIPAY_BAR.code)"
             />
             <el-button
@@ -230,6 +239,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.ALIPAY_BAR.code)"
               @click="handleChannel(scope.row, payChannelEnum.ALIPAY_BAR.code)"
             />
           </template>
@@ -249,6 +259,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_LITE.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_LITE.code)"
             />
             <el-button
@@ -256,6 +267,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_LITE.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_LITE.code)"
             />
           </template>
@@ -270,6 +282,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_PUB.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_PUB.code)"
             />
             <el-button
@@ -277,6 +290,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_PUB.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_PUB.code)"
             />
           </template>
@@ -291,6 +305,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_APP.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_APP.code)"
             />
             <el-button
@@ -298,6 +313,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_APP.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_APP.code)"
             />
           </template>
@@ -312,6 +328,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_NATIVE.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_NATIVE.code)"
             />
             <el-button
@@ -319,6 +336,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_NATIVE.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_NATIVE.code)"
             />
           </template>
@@ -334,6 +352,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, wxWapChannel.code)"
               @click="handleChannel(scope.row, wxWapChannel.code)"
             />
             <el-button
@@ -341,6 +360,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, wxWapChannel.code)"
               @click="handleChannel(scope.row, wxWapChannel.code)"
             />
           </template>
@@ -355,6 +375,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_BAR.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_BAR.code)"
             />
             <el-button
@@ -362,6 +383,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WX_BAR.code)"
               @click="handleChannel(scope.row, payChannelEnum.WX_BAR.code)"
             />
           </template>
@@ -381,6 +403,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.MOCK.code)"
               @click="handleChannel(scope.row, payChannelEnum.MOCK.code)"
             />
             <el-button
@@ -388,6 +411,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.MOCK.code)"
               @click="handleChannel(scope.row, payChannelEnum.MOCK.code)"
             />
           </template>
@@ -407,6 +431,7 @@
               type="success"
               icon="el-icon-check"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WALLET.code)"
               @click="handleChannel(scope.row, payChannelEnum.WALLET.code)"
             />
             <el-button
@@ -414,6 +439,7 @@
               type="danger"
               icon="el-icon-close"
               circle
+              :disabled="!canConfigChannel(scope.row, payChannelEnum.WALLET.code)"
               @click="handleChannel(scope.row, payChannelEnum.WALLET.code)"
             />
           </template>
@@ -479,6 +505,7 @@
 </template>
 
 <script>
+import { checkPermi } from '@/utils/permission'
 import { changeAppStatus, deleteApp, getAppPage } from '@/api/pay/app'
 import { PayChannelEnum, CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getDictDatas } from '@/utils/dict'
@@ -581,6 +608,10 @@ export default {
     /**
      * 修改支付渠道信息
      */
+    canConfigChannel(row, code) {
+      const exists = this.isChannelExists(row.channelCodes, code)
+      return checkPermi(['pay:channel:query']) && checkPermi([exists ? 'pay:channel:update' : 'pay:channel:create'])
+    },
     handleChannel(row, code) {
       if (code.indexOf('alipay_') === 0) {
         this.$refs['alipayChannelFormRef'].open(row.id, code)

@@ -170,7 +170,7 @@ export default {
       if (!this.queryParams.endMonth) return
       this.exportLoading = true
       FmsIncomeStatementApi.exportIncomeStatement(this.queryParams).then(response => {
-        this.$download.excel(response.data, '利润表-' + this.periodLabel + '.xls')
+        this.$download.excel(response, '利润表-' + this.periodLabel + '.xls')
       }).finally(() => {
         this.exportLoading = false
       })

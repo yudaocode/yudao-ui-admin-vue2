@@ -343,7 +343,7 @@ export default {
       this.$refs.form.open(type, id, this.queryParams.category)
     },
     handleDelete(id) {
-      return this.$modal.delConfirm().then(() => {
+      return this.$modal.confirm('是否确认删除选中的数据？').then(() => {
         return SupplyItemApi.deleteSupplyItem(id)
       }).then(() => {
         this.$modal.msgSuccess('删除成功')

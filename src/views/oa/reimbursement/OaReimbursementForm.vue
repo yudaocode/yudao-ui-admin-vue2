@@ -123,13 +123,20 @@
           min-width="210"
         >
           <template slot-scope="scope">
-            <el-date-picker
-              v-model="scope.row.expenseTime"
-              type="datetime"
-              value-format="timestamp"
-              placeholder="请选择费用时间"
-              style="width: 100%"
-            />
+            <el-form-item
+              :prop="'items.' + scope.$index + '.expenseTime'"
+              label-width="0"
+              :rules="[{ required: true, message: '费用发生时间不能为空', trigger: 'change' }]"
+              class="item-form-item"
+            >
+              <el-date-picker
+                v-model="scope.row.expenseTime"
+                type="datetime"
+                value-format="timestamp"
+                placeholder="请选择费用时间"
+                style="width: 100%"
+              />
+            </el-form-item>
           </template>
         </el-table-column>
         <el-table-column
@@ -137,17 +144,24 @@
           min-width="160"
         >
           <template slot-scope="scope">
-            <el-select
-              v-model="scope.row.expenseType"
-              placeholder="请选择费用类型"
+            <el-form-item
+              :prop="'items.' + scope.$index + '.expenseType'"
+              label-width="0"
+              :rules="[{ required: true, message: '费用类型不能为空', trigger: 'change' }]"
+              class="item-form-item"
             >
-              <el-option
-                v-for="dict in expenseTypeOptions"
-                :key="dict.value"
-                :label="dict.label"
-                :value="dict.value"
-              />
-            </el-select>
+              <el-select
+                v-model="scope.row.expenseType"
+                placeholder="请选择费用类型"
+              >
+                <el-option
+                  v-for="dict in expenseTypeOptions"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </el-form-item>
           </template>
         </el-table-column>
         <el-table-column
@@ -158,7 +172,7 @@
             <el-form-item
               :prop="'items.' + scope.$index + '.description'"
               :label-width="'0'"
-              :rules="[{ required: true, message: '费用说明不能为空', trigger: 'blur' }]"
+              :rules="[{ required: true, whitespace: true, message: '费用说明不能为空', trigger: 'blur' }]"
               class="item-form-item"
             >
               <el-input
@@ -173,14 +187,21 @@
           min-width="160"
         >
           <template slot-scope="scope">
-            <el-input-number
-              v-model="scope.row.invoiceCount"
-              :min="0"
-              :precision="0"
-              :max="2147483647"
-              controls-position="right"
-              style="width: 100%"
-            />
+            <el-form-item
+              :prop="'items.' + scope.$index + '.invoiceCount'"
+              label-width="0"
+              :rules="[{ required: true, message: '票据张数不能为空', trigger: 'blur' }, { type: 'integer', min: 0, message: '票据张数必须是非负整数', trigger: 'blur' }]"
+              class="item-form-item"
+            >
+              <el-input-number
+                v-model="scope.row.invoiceCount"
+                :min="0"
+                :precision="0"
+                :max="2147483647"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
           </template>
         </el-table-column>
         <el-table-column
@@ -188,14 +209,21 @@
           min-width="160"
         >
           <template slot-scope="scope">
-            <el-input-number
-              v-model="scope.row.price"
-              :min="0"
-              :precision="2"
-              :max="9999999999999999.99"
-              controls-position="right"
-              style="width: 100%"
-            />
+            <el-form-item
+              :prop="'items.' + scope.$index + '.price'"
+              label-width="0"
+              :rules="[{ required: true, message: '报销金额不能为空', trigger: 'blur' }, { pattern: /^\d+(\.\d{1,2})?$/, message: '报销金额不能小于 0，且最多 2 位小数', trigger: 'blur' }]"
+              class="item-form-item"
+            >
+              <el-input-number
+                v-model="scope.row.price"
+                :min="0"
+                :precision="2"
+                :max="9999999999999999.99"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
           </template>
         </el-table-column>
         <el-table-column
@@ -312,6 +340,9 @@ export default {
         this.formLoading = true
         return ReimbursementApi.getReimbursement(id).then(response => {
           this.formData = response.data
+        }).catch(error => {
+          this.dialogVisible = false
+          throw error
         }).finally(() => {
           this.formLoading = false
         })
@@ -321,6 +352,10 @@ export default {
     submitForm() {
       this.$refs.form.validate(valid => {
         if (!valid) {
+          return
+        }
+        if (!this.formData.items?.length) {
+          this.$modal.msgWarning('报销明细不能为空')
           return
         }
         this.formLoading = true
@@ -369,7 +404,7 @@ export default {
 }
 
 .item-form-item {
-  margin-bottom: 0;
+  margin: 4px 0 18px;
 }
 
 .danger-text {

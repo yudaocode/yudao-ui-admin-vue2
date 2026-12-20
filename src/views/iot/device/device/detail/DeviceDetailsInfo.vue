@@ -54,7 +54,10 @@
               class="text-[var(--el-text-color-secondary)]"
             >暂无位置信息</span>
           </el-descriptions-item>
-          <el-descriptions-item label="认证信息">
+          <el-descriptions-item
+            v-if="checkPermi(['iot:device:auth-info'])"
+            label="认证信息"
+          >
             <el-button
               type="primary"
               plain
@@ -146,6 +149,7 @@
 </template>
 <script>
 import '@/views/iot/styles/vue2.css'
+import { checkPermi } from '@/utils/permission'
 import { createIotMessage } from '@/views/iot/utils/ui'
 import { useIotI18n } from '@/views/iot/utils/ui'
 import IotIcon from '@/views/iot/components/IotIcon.vue'
@@ -213,7 +217,7 @@ export default /* @__PURE__*/ _defineComponent({
     const handleAuthInfoDialogClose = () => {
       authDialogVisible.value = false
     }
-    const __returned__ = { Icon: IotIcon, message, t, emit, authDialogVisible, authPasswordVisible, authInfo, mapDialogRef, hasLocation, openMapDialog, copyToClipboard, handleAuthInfoDialogOpen, handleAuthInfoDialogClose, get DICT_TYPE() { return DICT_TYPE }, get formatDate() { return formatDate }, get MapDialog() { return MapDialog } }
+    const __returned__ = { checkPermi, Icon: IotIcon, message, t, emit, authDialogVisible, authPasswordVisible, authInfo, mapDialogRef, hasLocation, openMapDialog, copyToClipboard, handleAuthInfoDialogOpen, handleAuthInfoDialogClose, get DICT_TYPE() { return DICT_TYPE }, get formatDate() { return formatDate }, get MapDialog() { return MapDialog } }
     Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
     return __returned__
   }

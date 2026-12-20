@@ -399,7 +399,7 @@ export default {
         await this.$modal.confirm('是否确认导出所有商品数据项？')
         this.exportLoading = true
         const response = await ProductSpuApi.exportSpu(this.queryParams)
-        this.$download.excel(response.data, '商品列表.xls')
+        this.$download.excel(response, '商品列表.xls')
       } catch (error) {
         // 用户取消导出
       } finally {

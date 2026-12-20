@@ -38,6 +38,7 @@
                 <template v-if="isNormalForm">
                   <form-create
                     v-if="detailForm.rule.length"
+                    :key="formKey"
                     v-model="fApi"
                     :rule="detailForm.rule"
                     :option="detailForm.option"
@@ -116,6 +117,7 @@
       </el-tabs>
 
       <ProcessInstanceOperationButton
+        v-show="!revisionTaskId"
         ref="operationButton"
         :process-instance="processInstance"
         :process-definition="processDefinition"
@@ -125,6 +127,13 @@
         :writable-fields="writableFields"
         @success="refresh"
       />
+      <el-button
+        v-if="revisionTaskId"
+        v-hasPermi="['bpm:task:update', 'bpm:process-instance:query']"
+        type="primary"
+        :loading="resubmitLoading"
+        @click="handleResubmit"
+      >重新提交</el-button>
     </el-card>
 
     <PrintDialog ref="printDialog" />
@@ -133,6 +142,9 @@
 
 <script>
 import { BpmModelFormType, BpmModelType } from '@/utils/constants'
+import { resubmitTask } from '@/api/bpm/task'
+import { checkPermi } from '@/utils/permission'
+import { applySubFormsPermission } from '@/components/SimpleProcessDesignerV2/src/formPermission'
 import { setConfAndFields2 } from '@/utils/formCreate'
 import { FieldPermissionType } from '@/components/SimpleProcessDesignerV2/src/consts'
 import {
@@ -190,6 +202,7 @@ export default {
       taskList: [],
       writableFields: [],
       userOptions: [],
+      formKey: 0,
       fApi: {},
       routeReloadTimer: null,
       detailRequestId: 0,
@@ -201,6 +214,10 @@ export default {
         },
         value: {}
       },
+      fieldsPermission: undefined,
+      revisionTaskId: undefined,
+      revisionId: undefined,
+      resubmitLoading: false,
       BusinessFormComponent: null
     }
   },
@@ -290,11 +307,43 @@ export default {
     }
   },
   methods: {
+    // 退回后仅提交目标节点可写的字段，批次编号由审批详情返回
+    async handleResubmit() {
+      if (!this.revisionTaskId || !this.revisionId || this.resubmitLoading) return
+      const taskId = this.revisionTaskId
+      const revisionId = this.revisionId
+      this.resubmitLoading = true
+      try {
+        if (this.isNormalForm && this.detailForm.rule.length) {
+          if (!this.fApi.validate || !(await this.fApi.validate().then(result => result !== false, () => false))) {
+            this.$message.warning('表单校验不通过，请先完善表单')
+            return
+          }
+        }
+        if (taskId !== this.revisionTaskId || revisionId !== this.revisionId) return
+        const variables = {}
+        this.writableFields.forEach(field => {
+          variables[field] = this.fApi.getValue(field)
+        })
+        await resubmitTask({ taskId, revisionId, variables })
+        if (taskId !== this.revisionTaskId || revisionId !== this.revisionId) return
+        this.$message.success('重新提交成功，等待审批人继续审批')
+        if (!checkPermi(['bpm:process-instance:query'])) {
+          this.$tab.closeOpenPage({ name: 'BpmTodoTask' })
+          return
+        }
+        this.refresh()
+      } finally {
+        this.resubmitLoading = false
+      }
+    },
     async loadUsers() {
       const response = await getSimpleUserList()
       this.userOptions = response.data
     },
     async getDetail() {
+      this.revisionTaskId = undefined
+      this.revisionId = undefined
       const requestId = ++this.detailRequestId
       const instanceId = this.currentId
       if (!instanceId) {
@@ -368,6 +417,9 @@ export default {
         this.$message.error('查询不到审批详情信息')
         return
       }
+      this.fieldsPermission = data.formFieldsPermission
+      this.revisionTaskId = data.revisionTaskId
+      this.revisionId = data.revisionId
       this.processInstance = data.processInstance || {}
       this.processDefinition = data.processDefinition || {}
       this.activityNodes = data.activityNodes || []
@@ -386,6 +438,7 @@ export default {
       })
     },
     initForm(data) {
+      this.formKey += 1
       // Clear the previous instance's form/component before applying the new
       // definition.  Router reuse can switch from a normal form to a custom
       // form (or an empty form), where otherwise stale controls remain visible.
@@ -401,6 +454,7 @@ export default {
             this.processDefinition.formFields,
             this.processInstance.formVariables || {}
           )
+          applySubFormsPermission(this.detailForm.rule, data.formFieldsPermission)
           this.detailForm.option.submitBtn = false
           this.detailForm.option.resetBtn = false
           this.$nextTick(() => {
@@ -422,7 +476,7 @@ export default {
         return
       }
       Object.keys(formFieldsPermission).forEach((field) => {
-        this.setFieldPermission(field, formFieldsPermission[field])
+        if (!field.includes('.')) this.setFieldPermission(field, formFieldsPermission[field])
       })
     },
     setFieldPermission(field, permission) {
@@ -433,6 +487,7 @@ export default {
         this.fApi.disabled && this.fApi.disabled(true, field)
         this.clearFieldValidate(field)
       } else if (permission === FieldPermissionType.WRITE) {
+        if (this.fApi.getRule?.(field)?.hidden) return
         this.fApi.disabled && this.fApi.disabled(false, field)
         this.fApi.hidden && this.fApi.hidden(false, field)
         this.writableFields.push(field)
@@ -494,7 +549,7 @@ export default {
       }
     },
     handlePrint() {
-      this.$refs.printDialog.open(this.currentId)
+      this.$refs.printDialog.open(this.currentId, this.fieldsPermission)
     }
   }
 }

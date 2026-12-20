@@ -35,6 +35,11 @@
           >
             撤销发布
           </el-button>
+          <el-button
+            v-hasPermi="['iot:product:update']"
+            :disabled="!product.id"
+            @click="confirmSyncPropertyTable"
+          >同步物模型表结构</el-button>
         </div>
       </div>
     </div>
@@ -131,7 +136,14 @@ export default /* @__PURE__*/ _defineComponent({
         message.error('撤销发布失败')
       }
     }
-    const __returned__ = { message, t, copyToClipboard, push, goToDeviceList, emit, formRef, openForm, confirmPublish, confirmUnpublish, ProductForm, get ProductStatusEnum() { return ProductStatusEnum } }
+    const confirmSyncPropertyTable = async() => {
+      const { id, name } = __props.product
+      const confirmed = await message.confirm(`确认要同步产品「${name}」的物模型超级表结构吗？`).then(() => true, () => false)
+      if (!confirmed) return
+      await ProductApi.syncProductPropertyTable(id)
+      message.success('同步成功')
+    }
+    const __returned__ = { confirmSyncPropertyTable, message, t, copyToClipboard, push, goToDeviceList, emit, formRef, openForm, confirmPublish, confirmUnpublish, ProductForm, get ProductStatusEnum() { return ProductStatusEnum } }
     Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
     return __returned__
   }

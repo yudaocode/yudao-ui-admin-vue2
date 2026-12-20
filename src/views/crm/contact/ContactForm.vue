@@ -211,7 +211,11 @@ export default {
       rules: {
         name: [{ required: true, message: '姓名不能为空', trigger: 'blur' }],
         customerId: [{ required: true, message: '客户不能为空', trigger: 'change' }],
-        ownerUserId: [{ required: true, message: '负责人不能为空', trigger: 'change' }]
+        ownerUserId: [{ required: true, message: '负责人不能为空', trigger: 'change' }],
+        mobile: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }],
+        email: [
+          { type: 'email', message: '邮箱格式不正确', trigger: ['blur', 'change'] }
+        ]
       }
     }
   },

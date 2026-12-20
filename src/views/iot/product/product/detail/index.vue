@@ -24,6 +24,17 @@
         >
           <IoTProductThingModel ref="thingModelRef" />
         </el-tab-pane>
+        <el-tab-pane
+          label="数据解析"
+          lazy
+          name="script"
+        >
+          <ProductDetailsScript
+            v-if="product.id"
+            :product="product"
+            @refresh="getProductData(id)"
+          />
+        </el-tab-pane>
       </el-tabs>
     </el-col>
 
@@ -39,6 +50,7 @@ import { defineComponent as _defineComponent } from 'vue'
 import { ProductApi } from '@/api/iot/product/product'
 import { DeviceApi } from '@/api/iot/device/device'
 import ProductDetailsHeader from './ProductDetailsHeader.vue'
+import ProductDetailsScript from './ProductDetailsScript.vue'
 import ProductDetailsInfo from './ProductDetailsInfo.vue'
 import IoTProductThingModel from '@/views/iot/thingmodel/index.vue'
 import { useTagsViewStore } from '@/views/iot/utils/composables'
@@ -47,6 +59,7 @@ import { IOT_PROVIDE_KEY } from '@/views/iot/utils/constants'
 export default /* @__PURE__*/ _defineComponent({
   ...{ name: 'IoTProductDetail' },
   components: {
+    ProductDetailsScript,
     ProductDetailsHeader,
     ProductDetailsInfo,
     IoTProductThingModel
@@ -67,7 +80,7 @@ export default /* @__PURE__*/ _defineComponent({
     const getProductData = async(id) => {
       loading.value = true
       try {
-        product.value = (await ProductApi.getProduct(id)).data
+        product.value = { deviceCount: product.value.deviceCount, ...(await ProductApi.getProduct(id)).data }
       } finally {
         loading.value = false
       }

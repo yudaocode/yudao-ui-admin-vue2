@@ -260,7 +260,16 @@ export default {
         warehouseId: [{ required: true, message: '仓库不能为空', trigger: 'change' }],
         productId: [{ required: true, message: '产品不能为空', trigger: 'change' }],
         stockCount: [{ required: true, message: '账面库存不能为空', trigger: 'change' }],
-        actualCount: [{ required: true, message: '实际库存不能为空', trigger: 'blur' }],
+        actualCount: [
+          { required: true, message: '实际库存不能为空', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              const valid = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0
+              callback(valid ? undefined : new Error('实际库存不能小于 0'))
+            },
+            trigger: 'blur'
+          }
+        ],
         count: [{ required: true, message: '盈亏数量不能为空', trigger: 'change' }]
       }
     }
@@ -338,7 +347,7 @@ export default {
       if (product) {
         row.productUnitName = product.unitName
         row.productBarCode = product.barCode
-        row.productPrice = product.minPrice
+        row.productPrice = product.minPrice ?? undefined
       } else {
         row.productUnitName = undefined
         row.productBarCode = undefined
@@ -363,11 +372,11 @@ export default {
     recalculate() {
       (this.formData || []).forEach((item) => {
         if (item.stockCount != null && item.actualCount != null) {
-          item.count = Number(item.actualCount) - Number(item.stockCount)
+          this.$set(item, 'count', Number(item.actualCount) - Number(item.stockCount))
         } else {
-          item.count = undefined
+          this.$set(item, 'count', undefined)
         }
-        item.totalPrice = erpPriceMultiply(item.productPrice, item.count)
+        this.$set(item, 'totalPrice', erpPriceMultiply(item.productPrice, item.count))
       })
     },
     getSummaries({ columns, data }) {

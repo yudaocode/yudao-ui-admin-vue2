@@ -429,7 +429,7 @@ export default {
         this.exportLoading = true
         return ContractApi.exportContract(this.queryParams)
       }).then((response) => {
-        this.$download.excel(response.data, '合同.xls')
+        this.$download.excel(response, '合同.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

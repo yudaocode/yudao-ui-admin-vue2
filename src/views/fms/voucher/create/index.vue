@@ -44,7 +44,7 @@
             @click="printVoucher"
           >打印</el-button>
           <el-dropdown
-            v-if="!formData.id && !readOnly"
+            v-if="!isTemplateEdit && !formData.id && !readOnly"
             trigger="click"
             @command="handleMoreCommand"
           >
@@ -83,9 +83,21 @@
         v-loading="loading"
         class="voucher-sheet"
       >
-        <div class="voucher-title">记账凭证</div>
-        <div class="voucher-period">{{ voucherPeriod }}</div>
-        <div class="voucher-meta">
+        <div class="voucher-title">{{ isTemplateEdit ? '凭证模板' : '记账凭证' }}</div>
+        <div
+          v-if="!isTemplateEdit"
+          class="voucher-period"
+        >{{ voucherPeriod }}</div>
+        <div
+          v-if="isTemplateEdit"
+          class="voucher-meta"
+        >
+          <strong v-if="editingTemplate">{{ editingTemplate.categoryName }} / {{ editingTemplate.name }}</strong>
+        </div>
+        <div
+          v-else
+          class="voucher-meta"
+        >
           <div class="meta-left">
             <span class="field-label">凭证字</span>
             <fms-voucher-word-select
@@ -302,7 +314,7 @@
                     </div>
                   </template>
                   <div
-                    v-if="entry.subjectId"
+                    v-if="entry.subjectId && !isTemplateEdit"
                     class="subject-balance"
                   >余额：{{ formatEntryBalance(entry) }}</div>
                 </td>
@@ -430,7 +442,10 @@
           </table>
         </div>
 
-        <div class="voucher-footer">
+        <div
+          v-if="!isTemplateEdit"
+          class="voucher-footer"
+        >
           <span>制单人：{{ creatorUserName }}</span>
           <template v-if="formData.id">
             <span>审核人：{{ detail && detail.reviewerUserName || '-' }}</span>
@@ -459,7 +474,10 @@
       </div>
     </el-card>
 
-    <fms-voucher-template-save-form ref="templateSaveForm" />
+    <fms-voucher-template-save-form
+      ref="templateSaveForm"
+      @success="handleTemplateSaveSuccess"
+    />
     <fms-voucher-template-select
       ref="templateSelect"
       @select="applyTemplate"
@@ -490,6 +508,7 @@ import { FmsVoucherApi } from '@/api/fms/voucher'
 import { checkPermi } from '@/utils/permission'
 import { FMS_DEBIT_CREDIT_DIRECTION, FMS_SUBJECT_STATUS, FMS_SUBJECT_TYPE_OPTIONS } from '@/views/fms/utils/constants'
 
+import { FmsVoucherTemplateApi } from '@/api/fms/config/voucher-template'
 import FmsVoucherTemplateSelect from '@/views/fms/config/voucher-template/components/FmsVoucherTemplateSelect.vue'
 import FmsDigestLibrary from '@/views/fms/config/digest/components/FmsDigestLibrary.vue'
 import FmsVoucherTemplateSaveForm from '@/views/fms/config/voucher-template/components/FmsVoucherTemplateSaveForm.vue'
@@ -541,6 +560,7 @@ export default {
       auxiliaryOptions: {},
       subjectBalances: [],
       auxiliaryBalances: {},
+      editingTemplate: null,
       detail: null,
       formData: {
         id: undefined,
@@ -577,17 +597,22 @@ export default {
       const accountSet = this.fmsStore.getAccountSet
       return Boolean(accountSet && [1, 3].includes(Number(accountSet.level)))
     },
+    isTemplateEdit() {
+      return this.$route.name === 'FmsVoucherTemplateEdit'
+    },
     savePermission() {
+      if (this.isTemplateEdit) return 'fms:config:voucher-template:update'
       return this.formData.id ? 'fms:voucher:update' : 'fms:voucher:create'
     },
     readOnly() {
+      if (this.isTemplateEdit && !this.editingTemplate) return true
       return this.isApproved || this.isClosingGenerated || !this.currentAccountWritable || !checkPermi([this.savePermission])
     },
     canSave() {
       return !this.readOnly
     },
     canSaveAndCreate() {
-      return this.canSave && checkPermi(['fms:voucher:create'])
+      return this.canSave && !this.isTemplateEdit && checkPermi(['fms:voucher:create'])
     },
     voucherIds() {
       return String(this.$route.query.ids || '').split(',').map(parseId).filter(isPositiveId)
@@ -630,6 +655,7 @@ export default {
     }
   },
   watch: {
+    '$route.query.templateId': 'handleVoucherRouteChange',
     '$route.query.id': 'handleVoucherRouteChange',
     '$route.query.copyFrom': 'handleVoucherRouteChange'
   },
@@ -655,6 +681,7 @@ export default {
       this.subjectBalances = []
       this.entries = []
       this.detail = null
+      this.editingTemplate = null
     },
     onVoucherContextReady() {
       return this.initializeCreatePage()
@@ -664,6 +691,7 @@ export default {
       if (!accountSetId) return Promise.resolve()
       const sequence = ++this.createRequestSequence
       this.loading = true
+      this.clearVoucherData()
       this.auxiliaryBalances = {}
       return Promise.all([
         FmsVoucherWordApi.getVoucherWordSimpleList(accountSetId),
@@ -684,9 +712,28 @@ export default {
       })
     },
     handleVoucherRouteChange() {
-      if (this.accountSetId && this.voucherWords.length) this.loadRouteVoucher()
+      if (this.accountSetId && (this.isTemplateEdit || this.voucherWords.length)) this.loadRouteVoucher()
+    },
+    async loadTemplate() {
+      this.editingTemplate = null
+      this.entries = []
+      const templateId = parseId(this.$route.query.templateId)
+      const accountSetId = this.accountSetId
+      if (!templateId || !checkPermi(['fms:config:voucher-template:update'])) return
+      const { data } = await FmsVoucherTemplateApi.getVoucherTemplateList(accountSetId)
+      if (accountSetId !== this.accountSetId || templateId !== parseId(this.$route.query.templateId)) return
+      const template = data.find(item => parseId(item.id) === templateId)
+      if (!template) return this.$modal.msgError('凭证模板不存在或不属于当前账套')
+      this.editingTemplate = template
+      this.entries = template.entries.map(entry => this.createEntryFrom(entry))
+      this.padEntries()
+      await Promise.all(this.entries.map(entry => this.loadEntryAuxiliaryOptions(entry)))
+    },
+    handleTemplateSaveSuccess() {
+      if (this.isTemplateEdit) this.loadTemplate()
     },
     loadRouteVoucher() {
+      if (this.isTemplateEdit) return this.loadTemplate()
       const voucherId = parseId(this.$route.query.id || 0)
       if (voucherId) return this.loadDetail(voucherId)
       const copyFrom = parseId(this.$route.query.copyFrom || 0)
@@ -859,7 +906,7 @@ export default {
       const subject = this.getSubject(entry.subjectId)
       const typeIds = this.getSubjectAuxiliaryTypeIds(entry.subjectId)
       const itemIds = typeIds.map(typeId => this.getEntryAuxiliaryItemId(entry, typeId))
-      if (!accountSetId || !subject || !typeIds.length || itemIds.some(itemId => !itemId)) {
+      if (this.isTemplateEdit || !accountSetId || !subject || !typeIds.length || itemIds.some(itemId => !itemId)) {
         this.$delete(this.auxiliaryBalances, entry.rowKey)
         return Promise.resolve()
       }
@@ -928,7 +975,7 @@ export default {
     },
     calculateEntryAmount(entry) {
       if (!entry.quantity || !entry.unitPrice) return
-      const amount = Math.floor(Number(entry.quantity) * Number(entry.unitPrice) * 100) / 100
+      const amount = this.calculateQuantityAmountFen(entry.quantity, entry.unitPrice) / 100
       const subject = this.getSubject(entry.subjectId)
       if (subject && Number(subject.balanceDirection) === FMS_DEBIT_CREDIT_DIRECTION.CREDIT) {
         entry.debitAmount = undefined
@@ -1137,6 +1184,29 @@ export default {
         entries: filledEntries.map(this.buildVoucherEntry)
       }
     },
+    calculateQuantityAmountFen(quantity, unitPrice) {
+      // 数量最多 4 位小数、单价最多 6 位小数，换成整数相乘后截断到分
+      return Number((window.BigInt(Math.round(quantity * 10000)) * window.BigInt(Math.round(unitPrice * 1000000))) / window.BigInt(100000000))
+    },
+    validateTemplateEntry(entry) {
+      if (!entry.digest.trim()) {
+        this.$modal.msgWarning('请填写每条分录的摘要')
+        return false
+      }
+      const quantity = Number(entry.quantity || 0)
+      const unitPrice = Number(entry.unitPrice || 0)
+      if (!quantity && !unitPrice) return true
+      if (!this.isQuantitySubject(entry.subjectId)) {
+        this.$modal.msgWarning('会计科目未启用数量核算，不能填写数量和单价')
+        return false
+      }
+      const amount = Math.abs(Number(entry.debitAmount || entry.creditAmount || 0))
+      if (quantity <= 0 || unitPrice <= 0 || this.calculateQuantityAmountFen(quantity, unitPrice) !== Math.round(amount * 100)) {
+        this.$modal.msgWarning('数量和单价须同时大于 0，且乘积按两位小数截断后等于分录金额')
+        return false
+      }
+      return true
+    },
     buildTemplateEntries() {
       const filledEntries = this.entries.filter(entry => !this.isEntryEmpty(entry))
       if (filledEntries.length < 2) {
@@ -1144,7 +1214,7 @@ export default {
         return undefined
       }
       this.fillEntryDigests(filledEntries)
-      if (filledEntries.some(entry => !this.validateEntry(entry, true))) return undefined
+      if (filledEntries.some(entry => !this.validateEntry(entry, !this.isTemplateEdit) || !this.validateTemplateEntry(entry))) return undefined
       if (!this.balanced) {
         this.$modal.msgWarning('凭证模板借贷金额不平衡')
         return undefined
@@ -1161,7 +1231,7 @@ export default {
         return
       }
       const entries = this.buildTemplateEntries()
-      if (entries) this.$refs.templateSaveForm.open(this.accountSetId, entries)
+      if (entries) this.$refs.templateSaveForm.open(this.accountSetId, entries, this.isTemplateEdit ? this.editingTemplate : undefined)
     },
     applyTemplate(template) {
       const unavailable = (template.entries || []).find(entry => {
@@ -1179,6 +1249,8 @@ export default {
       })
     },
     submitForm(saveAndCreate) {
+      if (this.readOnly || this.loading) return
+      if (this.isTemplateEdit) return this.handleTemplateCommand('save')
       const payload = this.buildPayload()
       if (!payload) return
       this.loading = true
@@ -1242,7 +1314,7 @@ export default {
         if (this.canSaveAndCreate) this.submitForm(true)
       } else if (event.altKey && key === 'n') {
         event.preventDefault()
-        if (this.currentAccountWritable && checkPermi(['fms:voucher:create'])) this.resetForm()
+        if (!this.isTemplateEdit && this.currentAccountWritable && checkPermi(['fms:voucher:create'])) this.resetForm()
       }
     }
   }

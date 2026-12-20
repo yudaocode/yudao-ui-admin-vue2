@@ -69,6 +69,16 @@
           size="mini"
           @click="handleAdd"
         >新增</el-button>
+        <ExcelImportForm
+          v-hasPermi="['erp:product-category:create']"
+          size="mini"
+          update-text="是否更新已经存在的产品分类数据"
+          title="产品分类导入"
+          template-file-name="产品分类导入模板.xls"
+          :import-api="importProductCategory"
+          :template-api="importProductCategoryTemplate"
+          @success="getList"
+        />
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -173,6 +183,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importProductCategory, importProductCategoryTemplate } from '@/api/erp/product/category'
 import {
   deleteProductCategory,
   exportProductCategory,
@@ -184,7 +196,7 @@ import ProductCategoryForm from './ProductCategoryForm.vue'
 
 export default {
   name: 'ErpProductCategory',
-  components: { ProductCategoryForm },
+  components: { ExcelImportForm, ProductCategoryForm },
   data() {
     return {
       DICT_TYPE,
@@ -205,6 +217,8 @@ export default {
     this.getList()
   },
   methods: {
+    importProductCategory,
+    importProductCategoryTemplate,
     getList() {
       this.loading = true
       return getProductCategoryList(this.queryParams).then((response) => {
@@ -239,7 +253,7 @@ export default {
         this.exportLoading = true
         return exportProductCategory(this.queryParams)
       }).then((response) => {
-        this.$download.excel(response.data, '产品分类.xls')
+        this.$download.excel(response, '产品分类.xls')
       }).finally(() => {
         this.exportLoading = false
       })

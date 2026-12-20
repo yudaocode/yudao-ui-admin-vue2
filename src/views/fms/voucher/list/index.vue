@@ -638,7 +638,7 @@ export default {
         const ids = this.selectedRows.length ? this.selectedRows.map(row => row.id) : undefined
         return FmsVoucherApi.exportVoucher(this.buildQueryParams(ids))
       }).then(response => {
-        this.$download.excel(response.data, '凭证列表.xls')
+        this.$download.excel(response, '凭证列表.xls')
       }).catch(() => {}).finally(() => {
         this.loading = false
       })

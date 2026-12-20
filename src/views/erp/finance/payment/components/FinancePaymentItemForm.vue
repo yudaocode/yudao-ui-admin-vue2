@@ -103,6 +103,10 @@ import { erpPriceInputFormatter, getSumValue } from '@/utils'
 import PurchaseInPaymentEnableList from '@/views/erp/purchase/in/components/PurchaseInPaymentEnableList.vue'
 import PurchaseReturnRefundEnableList from '@/views/erp/purchase/return/components/PurchaseReturnRefundEnableList.vue'
 
+function toFen(value) {
+  return Math.round(Number(value || 0) * 100)
+}
+
 const ERP_BIZ_TYPE = {
   PURCHASE_IN: 11,
   PURCHASE_RETURN: 12
@@ -131,6 +135,10 @@ export default {
     handleAddPurchaseIn(rows) {
       const selectedRows = rows || []
       selectedRows.forEach(row => {
+        if (this.formData.some(item => item.bizType === ERP_BIZ_TYPE.PURCHASE_IN && String(item.bizId) === String(row.id))) {
+          this.$modal.msgWarning('采购入库单 ' + row.no + ' 已添加')
+          return
+        }
         const paidPrice = row.paymentPrice
         this.formData.push({
           bizId: row.id,
@@ -138,7 +146,7 @@ export default {
           bizNo: row.no,
           totalPrice: row.totalPrice,
           paidPrice,
-          paymentPrice: row.totalPrice - paidPrice
+          paymentPrice: (toFen(row.totalPrice) - toFen(paidPrice)) / 100
         })
       })
     },
@@ -152,6 +160,10 @@ export default {
     handleAddPurchaseReturn(rows) {
       const selectedRows = rows || []
       selectedRows.forEach(row => {
+        if (this.formData.some(item => item.bizType === ERP_BIZ_TYPE.PURCHASE_RETURN && String(item.bizId) === String(row.id))) {
+          this.$modal.msgWarning('采购退货单 ' + row.no + ' 已添加')
+          return
+        }
         const refundPrice = row.refundPrice
         this.formData.push({
           bizId: row.id,
@@ -159,7 +171,7 @@ export default {
           bizNo: row.no,
           totalPrice: -row.totalPrice,
           paidPrice: -refundPrice,
-          paymentPrice: -row.totalPrice + refundPrice
+          paymentPrice: (toFen(refundPrice) - toFen(row.totalPrice)) / 100
         })
       })
     },
@@ -180,9 +192,21 @@ export default {
         !Number.isFinite(Number(item.paymentPrice)))
       if (invalid) {
         this.$modal.msgError('本次付款不能为空')
-        return Promise.reject(new Error('invalid payment items'))
+        return false
       }
-      return Promise.resolve(true)
+      for (const item of this.formData) {
+        const amount = toFen(item.paymentPrice)
+        // 已保存项的已付款金额是保存时的快照，累计金额由后端校验
+        const limit = toFen(item.totalPrice) - (item.id ? 0 : toFen(item.paidPrice))
+        const refund = item.bizType === ERP_BIZ_TYPE.PURCHASE_RETURN
+        const min = refund ? limit : 0
+        const max = refund ? 0 : limit
+        if (amount < min || amount > max) {
+          this.$modal.msgError('本次付款应在 ' + (min / 100).toFixed(2) + ' 到 ' + (max / 100).toFixed(2) + ' 之间')
+          return false
+        }
+      }
+      return true
     }
   }
 }

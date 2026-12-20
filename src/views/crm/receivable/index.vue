@@ -234,6 +234,7 @@
         >
           <template slot-scope="scope">
             <el-button
+              v-if="scope.row.auditStatus === 0"
               v-hasPermi="['crm:receivable:update']"
               type="text"
               size="mini"
@@ -354,7 +355,7 @@ export default {
       this.$modal.confirm('是否确认导出当前回款数据？').then(() => {
         this.exportLoading = true
         return ReceivableApi.exportReceivable(this.queryParams)
-      }).then(response => { this.$download.excel(response.data, '回款.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
+      }).then(response => { this.$download.excel(response, '回款.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
     }
   }
 }

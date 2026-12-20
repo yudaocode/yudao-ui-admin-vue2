@@ -17,6 +17,7 @@ let initializedTokenVersion = 0
 function clearPermissionState() {
   store.commit('SET_ROLES', [])
   store.commit('SET_PERMISSIONS', [])
+  store.commit('SET_ID', 0)
   store.commit('SET_DEPT_ID', undefined)
 }
 

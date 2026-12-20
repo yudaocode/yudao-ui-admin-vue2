@@ -268,7 +268,7 @@ export default {
         this.exportLoading = true
         return FmsVoucherStatisticsApi.exportVoucherStatistics(this.queryParams)
       }).then(response => {
-        this.$download.excel(response.data, buildPeriodFilename(
+        this.$download.excel(response, buildPeriodFilename(
           '凭证汇总表', this.queryParams.startMonth, this.queryParams.endMonth
         ))
       }).catch(() => {}).finally(() => {

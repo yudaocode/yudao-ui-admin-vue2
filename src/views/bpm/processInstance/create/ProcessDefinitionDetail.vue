@@ -117,6 +117,7 @@ import {
   getApprovalDetail
 } from '@/api/bpm/processInstance'
 import { BpmModelFormType, BpmModelType } from '@/utils/constants'
+import { applySubFormsPermission, hasSubForm } from '@/components/SimpleProcessDesignerV2/src/formPermission'
 import { decodeFields, setConfAndFields2 } from '@/utils/formCreate'
 import {
   CandidateStrategy,
@@ -190,6 +191,7 @@ export default {
   },
   methods: {
     async initProcessInfo(definition, formVariables) {
+      this.subFormsPermission = undefined
       this.definition = definition || this.selectProcessDefinition || {}
       if (this.approvalRefreshTimer) {
         clearTimeout(this.approvalRefreshTimer)
@@ -424,12 +426,22 @@ export default {
       return true
     },
     applyFormFieldsPermission(formFieldsPermission) {
+      const permission = JSON.stringify(formFieldsPermission)
+      if (permission !== this.subFormsPermission && hasSubForm(this.detailForm.rule || [])) {
+        this.subFormsPermission = permission
+        const rules = decodeFields(this.definition.formFields)
+        applySubFormsPermission(rules, formFieldsPermission)
+        // 子表单权限变化会重建规则，保留重新发起时回填的值和已经输入的内容
+        const values = this.getCurrentFormData(this.detailForm.value, this.fApi)
+        this.detailForm.rule = rules
+        this.$nextTick(() => this.fApi?.setValue?.(values))
+      }
       if (!formFieldsPermission || !this.fApi) {
         return
       }
       this.$nextTick(() => {
         Object.keys(formFieldsPermission).forEach((field) => {
-          this.setFieldPermission(field, formFieldsPermission[field])
+          if (!field.includes('.')) this.setFieldPermission(field, formFieldsPermission[field])
         })
       })
     },
@@ -443,6 +455,7 @@ export default {
         }
         this.clearFieldValidate(field)
       } else if (permission === FieldPermissionType.WRITE) {
+        if (this.fApi.getRule?.(field)?.hidden) return
         if (this.fApi.disabled) {
           this.fApi.disabled(false, field)
         }

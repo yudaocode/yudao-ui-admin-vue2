@@ -104,10 +104,16 @@
                 :type="DICT_TYPE.BPM_TASK_STATUS"
                 :value="task.status"
               />
+              <div
+                v-if="task.status === 8"
+                class="text-warning"
+              >
+                已退回至【{{ task.revisionTargetNodeName || '目标' }}】节点，等待{{ (task.revisionAssigneeUser && task.revisionAssigneeUser.nickname) || '目标处理人' }}修改
+              </div>
               <ProcessTaskEvidence
                 v-if="shouldShowReasonAndAttachment(task, node, index)"
                 :reason="task.reason"
-                :reason-label="getReasonLabel(node)"
+                :reason-label="task.status === 8 ? '退回原因' : getReasonLabel(node)"
                 :attachments="getAttachmentList(task)"
                 :sign-pic-url="task.signPicUrl"
               />
@@ -209,7 +215,8 @@ export default {
         4: '#c0c4cc',
         5: '#f56c6c',
         6: '#448ef7',
-        7: '#00b32a'
+        7: '#00b32a',
+        8: '#e6a23c'
       }
       return map[status] || '#409eff'
     },
@@ -224,7 +231,8 @@ export default {
         4: 'el-icon-delete',
         5: 'el-icon-error',
         6: 'el-icon-loading',
-        7: 'el-icon-success'
+        7: 'el-icon-success',
+        8: 'el-icon-edit'
       }
       return map[status] || 'el-icon-more'
     },
@@ -239,7 +247,8 @@ export default {
         4: '已取消',
         5: '已退回',
         6: '委派中',
-        7: '审批通过中'
+        7: '审批通过中',
+        8: '已退回，等待修改'
       }
       return map[status] || '流程节点状态'
     },

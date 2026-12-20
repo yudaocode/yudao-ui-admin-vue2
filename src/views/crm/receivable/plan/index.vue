@@ -278,7 +278,7 @@ export default {
       this.$modal.confirm('是否确认删除第 ' + (row.period || row.id) + ' 期回款计划？').then(() => ReceivablePlanApi.deleteReceivablePlan(row.id)).then(() => { this.$modal.msgSuccess('删除成功'); this.getList() }).catch(() => {})
     },
     handleExport() {
-      this.$modal.confirm('是否确认导出当前回款计划数据？').then(() => { this.exportLoading = true; return ReceivablePlanApi.exportReceivablePlan(this.queryParams) }).then(response => { this.$download.excel(response.data, '回款计划.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
+      this.$modal.confirm('是否确认导出当前回款计划数据？').then(() => { this.exportLoading = true; return ReceivablePlanApi.exportReceivablePlan(this.queryParams) }).then(response => { this.$download.excel(response, '回款计划.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
     }
   }
 }

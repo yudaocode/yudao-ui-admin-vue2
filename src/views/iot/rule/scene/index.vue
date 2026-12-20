@@ -18,6 +18,7 @@
         </div>
         <div>
           <el-button
+            v-hasPermi="['iot:scene-rule:create']"
             type="primary"
             @click="handleAdd"
           >
@@ -302,6 +303,7 @@
             <template #default="{ row }">
               <div>
                 <el-button
+                  v-hasPermi="['iot:scene-rule:update']"
                   type="text"
                   @click="handleEdit(row)"
                 >
@@ -309,15 +311,17 @@
                   编辑
                 </el-button>
                 <el-button
+                  v-hasPermi="['iot:scene-rule:update']"
                   type="text"
-                  :class="row.status === 0 ? 'iot-text-warning' : 'iot-text-success'"
 
+                  :class="row.status === 0 ? 'iot-text-warning' : 'iot-text-success'"
                   @click="handleToggleStatus(row)"
                 >
                   <Icon :icon="row.status === 0 ? 'ep:video-pause' : 'ep:video-play'" />
                   {{ getDictLabel(DICT_TYPE.COMMON_STATUS, row.status) }}
                 </el-button>
                 <el-button
+                  v-hasPermi="['iot:scene-rule:delete']"
                   type="text"
                   class="!mr-10px iot-text-danger"
                   @click="handleDelete(row.id)"

@@ -65,9 +65,9 @@ export const MESSAGE_TIME_TIP_GAP_MS = 10 * 60 * 1000
 /**
  * 撤回菜单可见的时间窗：自己发送的消息超过这个时长就不能再撤回，菜单回退为「删除」
  *
- * 比后端 5 分钟撤回限制更严格，对齐微信 PC 的 2 分钟
+ * 与后端的 5 分钟撤回时限保持一致
  */
-export const MESSAGE_RECALL_WINDOW_MS = 2 * 60 * 1000
+export const MESSAGE_RECALL_WINDOW_MS = 5 * 60 * 1000
 
 /** 合并转发消息（MERGE 类型）气泡内预览的最大行数（对齐微信「聊天记录」气泡） */
 export const MESSAGE_MERGE_PREVIEW_LINES = 3

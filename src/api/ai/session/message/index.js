@@ -12,6 +12,8 @@ function streamHeaders() {
 }
 
 export const SessionMessageApi = {
+  getSessionMessageList: (sessionId) =>
+    request({ method: 'get', url: '/ai/session/message/list', params: { sessionId }}),
   getSessionMessageMyList: (sessionId) =>
     request({ method: 'get', url: '/ai/session/message/my-list', params: { sessionId }}),
   getSessionMessagePage: (params) => request({ method: 'get', url: '/ai/session/message/page', params }),
@@ -37,7 +39,9 @@ export const SessionMessageApi = {
       !/^text\/event-stream/i.test(response.headers.get('content-type') || '')
     ) {
       const result = await response.json().catch(() => null)
-      throw new Error((result && result.msg) || '会话响应异常')
+      const error = new Error(result?.msg || '会话响应异常')
+      error.rejected = response.status < 500
+      throw error
     }
     const reader = response.body.getReader()
     const decoder = new TextDecoder()

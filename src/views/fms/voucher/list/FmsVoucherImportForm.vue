@@ -137,7 +137,7 @@ export default {
       if (!this.accountSetId || this.templateLoading) return
       this.templateLoading = true
       FmsVoucherApi.getVoucherImportTemplate(this.accountSetId).then(response => {
-        this.$download.excel(response.data, '凭证导入模板.xlsx')
+        this.$download.excel(response, '凭证导入模板.xlsx')
       }).finally(() => {
         this.templateLoading = false
       })

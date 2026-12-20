@@ -341,7 +341,7 @@ export default {
       this.$modal.confirm('是否确认删除联系人“' + (row.name || row.id) + '”？').then(() => ContactApi.deleteContact(row.id)).then(() => { this.$modal.msgSuccess('删除成功'); this.getList() }).catch(() => {})
     },
     handleExport() {
-      this.$modal.confirm('是否确认导出当前联系人数据？').then(() => { this.exportLoading = true; return ContactApi.exportContact(this.queryParams) }).then(response => { this.$download.excel(response.data, '联系人.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
+      this.$modal.confirm('是否确认导出当前联系人数据？').then(() => { this.exportLoading = true; return ContactApi.exportContact(this.queryParams) }).then(response => { this.$download.excel(response, '联系人.xls') }).catch(() => {}).finally(() => { this.exportLoading = false })
     }
   }
 }

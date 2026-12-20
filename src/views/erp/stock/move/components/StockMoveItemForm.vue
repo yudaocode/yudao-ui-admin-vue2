@@ -264,7 +264,16 @@ export default {
       formRules: {
         fromWarehouseId: [{ required: true, message: '调出仓库不能为空', trigger: 'change' }],
         productId: [{ required: true, message: '产品不能为空', trigger: 'change' }],
-        count: [{ required: true, message: '产品数量不能为空', trigger: 'blur' }]
+        count: [
+          { required: true, message: '产品数量不能为空', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              const valid = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0
+              callback(valid ? undefined : new Error('产品数量必须大于 0'))
+            },
+            trigger: 'blur'
+          }
+        ]
       }
     }
   },
@@ -362,7 +371,7 @@ export default {
       if (product) {
         row.productUnitName = product.unitName
         row.productBarCode = product.barCode
-        row.productPrice = product.minPrice
+        row.productPrice = product.minPrice ?? undefined
       } else {
         row.productUnitName = undefined
         row.productBarCode = undefined

@@ -779,6 +779,7 @@ export default {
         await this.validateApproveForm()
         const data = {
           id: taskId,
+          revisionId: this.todoTask.revisionId,
           reason,
           attachments: this.parseAttachments(this.form.attachments),
           variables: this.getUpdatedProcessInstanceVariables(),
@@ -792,6 +793,7 @@ export default {
       if (this.actionType === 'reject') {
         return rejectTask({
           id: taskId,
+          revisionId: this.todoTask.revisionId,
           reason,
           attachments: this.parseAttachments(this.form.attachments)
         })

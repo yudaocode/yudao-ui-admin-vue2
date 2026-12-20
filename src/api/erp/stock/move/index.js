@@ -23,3 +23,15 @@ export const StockMoveApi = {
     responseType: 'blob'
   })
 }
+
+// 下载库存调拨明细导入模板
+export function importStockMoveItemTemplate() {
+  return request({ url: '/erp/stock-move/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 库存调拨明细导入
+export function importStockMoveItem(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({ url: '/erp/stock-move/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

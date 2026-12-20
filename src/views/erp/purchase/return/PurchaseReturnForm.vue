@@ -319,7 +319,11 @@ export default {
       ]).then(([detailResponse, supplierResponse, userResponse, accountResponse]) => {
         if (detailResponse) {
           this.formData = Object.assign(this.defaultForm(), detailResponse.data, {
-            items: detailResponse.data.items || []
+            items: (detailResponse.data.items || []).map(row => ({
+              ...row,
+              taxPercent: row.taxPercent ?? undefined,
+              productPrice: row.productPrice ?? undefined
+            }))
           })
         }
         this.supplierList = supplierResponse.data
@@ -327,7 +331,7 @@ export default {
         this.accountList = accountResponse.data
         if (this.formData.accountId === undefined || this.formData.accountId === null) {
           const defaultAccount = this.accountList.find(item => item.defaultStatus)
-          if (defaultAccount) this.formData.accountId = defaultAccount.id
+          if (!detailResponse && defaultAccount) this.formData.accountId = defaultAccount.id
         }
         this.calculateTotals()
       }).finally(() => {
@@ -386,6 +390,8 @@ export default {
       this.formData.items = items.map(item => Object.assign({}, item, {
         id: undefined,
         orderItemId: item.id,
+        productPrice: item.productPrice ?? undefined,
+        taxPercent: item.taxPercent ?? undefined,
         count: (Number(item.inCount) || 0) - (Number(item.returnCount) || 0)
       })).filter(item => item.count > 0)
       this.calculateTotals()
@@ -394,6 +400,7 @@ export default {
     submitForm() {
       this.$refs.form.validate(valid => {
         if (!valid) return
+        if (!this.formData.items?.length) return this.$modal.msgWarning('产品明细不能为空')
         const itemForm = this.$refs.itemForm
         const submit = () => {
           this.formLoading = true

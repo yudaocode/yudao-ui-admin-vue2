@@ -409,7 +409,7 @@ export default {
         this.exportLoading = true
         return CustomerApi.exportCustomer(this.queryParams)
       }).then(response => {
-        this.$download.excel(response.data, '客户.xls')
+        this.$download.excel(response, '客户.xls')
       }).catch(() => {}).finally(() => { this.exportLoading = false })
     }
   }

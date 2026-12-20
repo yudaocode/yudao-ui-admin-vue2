@@ -202,7 +202,7 @@ export default {
       if (!this.accountSetId) return
       this.exportLoading = true
       FmsLedgerApi.exportQuantityGeneral(this.queryParams).then(response => {
-        this.$download.excel(response.data, buildPeriodFilename('数量金额总账', this.queryParams.startMonth, this.queryParams.endMonth))
+        this.$download.excel(response, buildPeriodFilename('数量金额总账', this.queryParams.startMonth, this.queryParams.endMonth))
       }).finally(() => { this.exportLoading = false })
     }
   }

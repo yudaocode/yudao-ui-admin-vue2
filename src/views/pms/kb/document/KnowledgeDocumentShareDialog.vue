@@ -106,7 +106,8 @@ export default {
   computed: {
     shareUrl() {
       if (!this.share) return ''
-      return window.location.origin + '/pms/kb/document/share/' + this.share.token
+      const { href } = this.$router.resolve({ name: 'PmsKnowledgeDocumentShare', params: { token: this.share.token }})
+      return new URL(href, window.location.href).href
     }
   },
   methods: {

@@ -444,7 +444,7 @@
           <template #default="scope">
             <el-button
 
-              v-hasPermi="['iot:product:query']"
+              v-hasPermi="['iot:device:query']"
               type="text"
               @click="openDetail(scope.row.id)"
             >

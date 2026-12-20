@@ -19,6 +19,8 @@ export function setToken(token) {
 }
 
 export function removeToken() {
+  removeVisitTenantId()
+  localStorage.removeItem('fmsAccountSet')
   localStorage.removeItem(AccessTokenKey)
   localStorage.removeItem(RefreshTokenKey)
 }

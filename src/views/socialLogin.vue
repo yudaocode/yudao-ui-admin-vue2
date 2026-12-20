@@ -31,6 +31,25 @@
               :rules="loginRules"
               class="login-form"
             >
+              <el-form-item
+                v-if="tenantEnable"
+                prop="tenantId"
+              >
+                <el-select
+                  v-model="loginForm.tenantId"
+                  filterable
+                  placeholder="请选择租户"
+                  style="width: 100%"
+                  @change="selectTenant"
+                >
+                  <el-option
+                    v-for="tenant in tenantList"
+                    :key="tenant.id"
+                    :label="tenant.name"
+                    :value="tenant.id"
+                  />
+                </el-select>
+              </el-form-item>
               <!-- 账号密码登录 -->
               <el-form-item prop="username">
                 <el-input
@@ -52,7 +71,7 @@
                   type="password"
                   auto-complete="off"
                   placeholder="密码"
-                  @keyup.enter.native="handleLogin"
+                  @keyup.enter.native="getCode"
                 >
                   <svg-icon
                     slot="prefix"
@@ -100,12 +119,13 @@
 </template>
 
 <script>
+import loginTenant from './loginTenant'
 import { clearSocialCallback, getSocialCallback } from '@/utils/social'
 
 import {
-  getPassword, getRememberMe,
+  getPassword, getRememberMe, getTenantId, getTenantName, setTenantName,
   getUsername,
-  removePassword,
+  removePassword, removeRememberMe, removeTenantName,
   removeUsername,
   setPassword,
   setRememberMe,
@@ -120,11 +140,14 @@ export default {
   components: {
     Verify
   },
+  mixins: [loginTenant],
   data() {
     return {
       codeUrl: '',
       captchaEnable: true,
       loginForm: {
+        tenantId: undefined,
+        tenantName: undefined,
         loginType: 'uname',
         username: 'admin',
         password: 'admin123',
@@ -132,6 +155,7 @@ export default {
         captchaVerification: ''
       },
       loginRules: {
+        tenantId: [{ required: true, trigger: 'change', message: '请选择租户' }],
         username: [
           { required: true, trigger: 'blur', message: '用户名不能为空' }
         ],
@@ -152,7 +176,7 @@ export default {
     // 验证码开关
     this.captchaEnable = getCaptchaEnable()
     // 重定向地址
-    this.redirect = this.getUrlValue('redirect')
+    this.redirect = this.getLoginRedirect(this.getUrlValue('redirect'))
     // 社交登录相关
     this.type = this.getUrlValue('type')
     const { code, state } = getSocialCallback()
@@ -164,6 +188,13 @@ export default {
       return
     }
 
+    // 优先沿用发起授权时的租户，避免绑定到其他租户
+    const preferred = getTenantId()
+    await this.loadLoginTenants(preferred)
+    if (this.tenantEnable && (!this.loginForm.tenantId || (preferred && String(this.loginForm.tenantId) !== preferred))) {
+      this.$message.warning('原授权租户不可用，请选择租户后登录')
+      return
+    }
     // 尝试登录一下
     this.loading = true
     this.$store.dispatch('SocialLogin', {
@@ -171,6 +202,7 @@ export default {
       state: this.state,
       type: this.type
     }).then(() => {
+      if (this.tenantEnable && this.loginForm.rememberMe) setTenantName(this.loginForm.tenantName)
       this.$router.push(this.redirect || '/').catch(() => {})
     }).catch(() => {
       this.loading = false
@@ -193,23 +225,28 @@ export default {
       const password = getPassword()
       const rememberMe = getRememberMe()
       this.loginForm = {
+        ...this.loginForm,
         username: username || this.loginForm.username,
         password: password || this.loginForm.password,
-        rememberMe: rememberMe ? getRememberMe() : false,
+        rememberMe,
+        tenantName: rememberMe ? getTenantName() : undefined,
         loginType: this.loginForm.loginType
       }
     },
     handleLogin(captchaParams) {
       this.$refs.loginForm.validate(valid => {
-        if (valid) {
+        if (valid && !this.loading && this.validateTenant()) {
           this.loading = true
           if (this.loginForm.rememberMe) {
             setUsername(this.loginForm.username)
             setPassword(this.loginForm.password)
             setRememberMe(this.loginForm.rememberMe)
+            if (this.tenantEnable) setTenantName(this.loginForm.tenantName)
           } else {
             removeUsername()
             removePassword()
+            removeRememberMe()
+            removeTenantName()
           }
           this.$store.dispatch('Login', {
             socialCode: this.code,
@@ -223,7 +260,6 @@ export default {
             this.$router.push(this.redirect || '/').catch(() => {})
           }).catch(() => {
             this.loading = false
-            this.getCode()
           })
         }
       })

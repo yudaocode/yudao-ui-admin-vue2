@@ -281,6 +281,7 @@ export default {
       templateList: [],
       selectedTemplateId: undefined,
       sendTemplate: undefined,
+      sendOptions: [], // 第二步卸载模板编辑器前保留发放配置
       queryParams: {
         pageNo: 1,
         pageSize: 10,
@@ -304,6 +305,7 @@ export default {
       this.currentStep = 0
       this.selectedTemplateId = undefined
       this.sendTemplate = undefined
+      this.sendOptions = []
       this.employeeLoaded = false
       this.employeeList = []
       this.employeeTotal = 0
@@ -339,6 +341,7 @@ export default {
         this.$modal.msgWarning(validateMessage)
         return
       }
+      this.sendOptions = this.getTemplateOptions()
       this.currentStep = 1
       if (!this.employeeLoaded) await this.loadEmployees()
     },
@@ -396,7 +399,7 @@ export default {
         await sendSalarySlip({
           monthRecordId: this.monthRecordId,
           hideEmpty: Boolean(this.sendTemplate.hideEmpty),
-          options: this.getTemplateOptions(),
+          options: this.sendOptions,
           all,
           employeeIds: all ? undefined : this.selectedEmployeeIds,
           search: all ? this.queryParams.search : undefined,

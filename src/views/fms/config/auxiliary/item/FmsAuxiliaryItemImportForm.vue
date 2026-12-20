@@ -147,7 +147,7 @@ export default {
       if (!this.auxiliaryType || this.templateLoading) return
       this.templateLoading = true
       FmsAuxiliaryItemApi.getAuxiliaryItemImportTemplate(this.auxiliaryType.type).then(response => {
-        this.$download.excel(response.data, this.auxiliaryType.name + '导入模板.xlsx')
+        this.$download.excel(response, this.auxiliaryType.name + '导入模板.xlsx')
       }).finally(() => {
         this.templateLoading = false
       })

@@ -275,20 +275,17 @@ export default {
     }
   },
   created() {
-    this.initialize()
+    this.getWorkOrderList()
   },
   methods: {
     dateFormatter2,
-    async initialize() {
-      await this.getWorkOrderList()
-      await this.loadGanttPreview()
-    },
     async getWorkOrderList() {
       this.loading = true
       try {
         const response = await ProWorkOrderApi.getWorkOrderPage(this.queryParams)
         this.workOrderList = handleTree(response.data.list, 'id', 'parentId')
         this.total = response.data.total
+        await this.loadGanttPreview()
       } finally {
         this.loading = false
       }

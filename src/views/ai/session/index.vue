@@ -290,6 +290,7 @@ export default {
   components: { UploadFile, ModelSelect, Workspace, SessionMessageParts },
   beforeRouteUpdate(to, from, next) {
     if (this.streaming) return next(false)
+    this.controller?.abort()
     this.activeId = undefined
     this.activeSession = null
     this.messages = []
@@ -354,6 +355,7 @@ export default {
     this.init()
   },
   deactivated() {
+    if (!this.streaming) this.controller?.abort()
     this.sessionRoute = null
   },
   activated() {
@@ -477,7 +479,25 @@ export default {
       if (last?.role === 'assistant' && last.status === 0) {
         this.$set(last, 'parts', [])
         this.stream(undefined, last, true)
+      } else if (this.hasBackgroundAgent()) {
+        const anchor = [...this.messages].reverse().find(message => message.role === 'assistant')
+        if (anchor) this.stream(undefined, anchor, false, true)
       }
+    },
+    hasBackgroundAgent() {
+      return this.messages.some(message => message.parts?.some(part => part.toolCall?.subAgent?.background))
+    },
+    updateSubAgent(data) {
+      if (!data?.sessionId) return
+      this.messages.forEach(message => {
+        message.parts?.forEach(part => {
+          const agent = part.toolCall?.subAgent
+          if (agent && String(agent.sessionId) === String(data.sessionId)) {
+            this.$set(agent, 'status', data.status)
+            this.$set(agent, 'totalTokens', data.totalTokens)
+          }
+        })
+      })
     },
     async reviewTool(message, part) {
       const choice = await this.$confirm(
@@ -510,6 +530,8 @@ export default {
     },
     async continueTool(submit) {
       if (this.streaming) return
+      this.controller?.abort()
+      this.controller = null
       this.streaming = true
       let id
       try {
@@ -566,9 +588,9 @@ export default {
       )
     },
     async resubmitTool(id) {
-      if (this.continuation?.id === id) return this.continuation.submit(true)
+      if (this.continuation && String(this.continuation.id) === String(id)) return this.continuation.submit(true)
       for (const message of this.messages) {
-        const part = message.parts?.find((p) => p.toolCall?.ask?.continuationMessageId === id)
+        const part = message.parts?.find((p) => String(p.toolCall?.ask?.continuationMessageId) === String(id))
         if (!part) continue
         const ask = part.toolCall.ask
         if (ask.confirm && ask.approved != null) {
@@ -585,87 +607,134 @@ export default {
         }
       }
     },
-    async stream(payload, assistant, resume = false) {
+    async stream(payload, assistant, resume = false, follow = false) {
       if (this.streaming) return
       this.interrupted = false
-      this.streaming = true
+      this.streaming = !follow
       this.controller?.abort()
       const controller = new AbortController()
       this.controller = controller
       this.messageId = payload ? undefined : assistant.id
       this.stopRequested = false
-      let finished = false
+      let finished = follow
       let idle = false
       try {
         if (resume) {
           await this.resubmitTool(assistant.id).catch(() => {})
-          if (this.controller.signal.aborted) return
+          if (controller !== this.controller || controller.signal.aborted) return
         }
-        await SessionMessageApi.sendStream(
-          payload,
-          this.controller,
-          (event, data, id) => {
-            if (controller !== this.controller) return
-            if (event === 'stream' && String(this.messageId) !== String(data)) this.lastEventId = undefined
-            if (id) {
-              if (this.lastEventId) {
-                const [time, seq] = id.split('-').map(Number)
-                const [lastTime, lastSeq] = this.lastEventId.split('-').map(Number)
-                if (id === this.lastEventId || time < lastTime || (time === lastTime && seq <= lastSeq)) {
-                  return
-                }
+        const onEvent = (event, data, id) => {
+          if (controller !== this.controller || controller.signal.aborted) return
+          if (event === 'subagent_done') {
+            this.updateSubAgent(data)
+            return
+          }
+          // 已完成的消息只跟随后续回复，忽略续传时重放的正文
+          if (finished && event !== 'idle' && !(event === 'error' && !id)) {
+            if (event !== 'stream' || this.messages.some(item => String(item.id) === String(data))) return
+          }
+          if (event === 'stream' && String(this.messageId) !== String(data)) this.lastEventId = undefined
+          if (id) {
+            if (!/^\d+-\d+$/.test(id)) return
+            if (this.lastEventId) {
+              const [time, seq] = id.split('-').map(Number)
+              const [lastTime, lastSeq] = this.lastEventId.split('-').map(Number)
+              if (id === this.lastEventId || time < lastTime || (time === lastTime && seq <= lastSeq)) {
+                return
               }
-              this.lastEventId = id
             }
-            if (event === 'stream') {
-              if (this.messageId && String(data) !== String(this.messageId)) {
-                assistant = { id: data, role: 'assistant', parts: [] }
-                this.messages.push(assistant)
-              }
-              finished = false
-              this.streaming = true
-              idle = false
-              this.messageId = data
-              assistant.id = data
-              if (this.stopRequested) this.stopMessage()
-            } else if (event === 'delta' && data.partId) {
-              const part = assistant.parts.find((p) => p.id === data.partId)
-              if (part) this.$set(part, 'text', (part.text || '') + (data.text || ''))
-              else assistant.parts.push({ id: data.partId, type: data.partType, text: data.text || '' })
-            } else if (event === 'part' && data.id) {
-              const index = assistant.parts.findIndex((p) => p.id === data.id)
-              if (index < 0) assistant.parts.push(data)
-              else this.$set(assistant.parts, index, data)
-            } else if (event === 'refs') {
-              this.$set(assistant, 'chunks', data.chunks || [])
-              this.$set(assistant, 'webSearchPages', data.webSearchPages || [])
-            } else if (event === 'usage') {
-              this.$set(assistant, 'totalTokens', data.totalTokens)
-            } else if (event === 'compaction') {
-              this.$set(assistant, event, data)
-            } else if (event === 'error') {
-              finished = true
-              throw new Error(data?.msg || data || '生成失败')
-            } else if (event === 'done' || event === 'idle') {
-              idle = event === 'idle'
-              finished = !idle
-              if (finished) this.streaming = false
+            this.lastEventId = id
+          }
+          if (event === 'stream') {
+            if (this.messageId && String(data) !== String(this.messageId)) {
+              assistant = { id: data, role: 'assistant', parts: [] }
+              this.messages.push(assistant)
             }
-            this.$nextTick(() => {
-              const box = this.$refs.messageBox
-              if (box) box.scrollTop = box.scrollHeight
-            })
-          },
-          payload ? undefined : assistant.id,
-          this.lastEventId
-        )
+            finished = false
+            this.streaming = true
+            idle = false
+            this.messageId = data
+            assistant.id = data
+            if (this.stopRequested) this.stopMessage()
+          } else if (event === 'delta' && data.partId) {
+            const part = assistant.parts.find((p) => p.id === data.partId)
+            if (part) this.$set(part, 'text', (part.text || '') + (data.text || ''))
+            else assistant.parts.push({ id: data.partId, type: data.partType, text: data.text || '' })
+          } else if (event === 'part' && data.id) {
+            const index = assistant.parts.findIndex((p) => p.id === data.id)
+            if (index < 0) assistant.parts.push(data)
+            else this.$set(assistant.parts, index, data)
+          } else if (event === 'refs') {
+            this.$set(assistant, 'chunks', data.chunks || [])
+            this.$set(assistant, 'webSearchPages', data.webSearchPages || [])
+          } else if (event === 'usage') {
+            this.$set(assistant, 'totalTokens', data.totalTokens)
+          } else if (event === 'compaction') {
+            this.$set(assistant, event, data)
+          } else if (event === 'error') {
+            finished = true
+            const error = new Error(data?.msg || data || '生成失败')
+            error.rejected = true
+            throw error
+          } else if (event === 'done') {
+            finished = true
+            this.$set(assistant, 'status', data?.status ?? 1)
+            this.streaming = false
+            if (this._inactive) controller.abort()
+          } else if (event === 'idle') {
+            idle = true
+          }
+          this.$nextTick(() => {
+            const box = this.$refs.messageBox
+            if (box) box.scrollTop = box.scrollHeight
+          })
+        }
+        // 消息被受理后才可续传。重连只读取已有消息，绝不重新提交用户输入或工具操作。
+        let attempts = 0
+        let first = true
+        while (controller === this.controller && !controller.signal.aborted) {
+          const fromEventId = this.lastEventId
+          try {
+            await SessionMessageApi.sendStream(
+              first ? payload : undefined,
+              controller,
+              onEvent,
+              first && payload ? undefined : this.messageId,
+              fromEventId
+            )
+          } catch (error) {
+            if (error.rejected || !this.messageId || controller.signal.aborted) throw error
+            if (finished && !this.hasBackgroundAgent()) throw error
+          }
+          if (finished && this.messageId && !idle && !this.stopRequested && !controller.signal.aborted &&
+            controller === this.controller && !this._inactive && this.hasBackgroundAgent()) {
+            // 后台子会话仍可能触发自动续轮；仅重新连接已有消息
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            first = false
+            continue
+          }
+          if (finished || idle || !this.messageId || this.stopRequested || controller.signal.aborted || controller !== this.controller) break
+          // 仅收到新事件时重置次数；重放、心跳和空连接不算进展
+          if (this.lastEventId && this.lastEventId !== fromEventId) attempts = 0
+          if (attempts >= 3) break
+          first = false
+          attempts++
+          await new Promise(resolve => setTimeout(resolve, 500 * attempts))
+        }
         if (controller !== this.controller) return
-        if (idle && !this._isDestroyed) {
+        if (idle && !this._isDestroyed && !controller.signal.aborted) {
           const id = this.activeId
-          const { data } = await SessionMessageApi.getSessionMessageMyList(id)
+          const { data } = await SessionMessageApi.getSessionMessageMyList(id).catch(error => {
+            if (!finished) throw error
+            return {}
+          })
+          if (controller !== this.controller || controller.signal.aborted) return
           const saved = data?.find((item) => String(item.id) === String(this.messageId))
           if (this.activeId === id && saved?.status != null && saved.status !== 0) {
+            const completed = this.messages.flatMap(message => (message.parts || []).map(part => part.toolCall?.subAgent))
+              .filter(agent => agent?.status > 0)
             this.messages = data
+            completed.forEach(agent => this.updateSubAgent(agent))
             finished = true
           }
         }
@@ -710,10 +779,13 @@ export default {
       }
     },
     deleteActive() {
+      const id = this.activeId
       this.$modal
         .confirm('确认删除当前会话吗？')
-        .then(() => SessionApi.deleteSessionMy(this.activeId))
+        .then(() => SessionApi.deleteSessionMy(id))
         .then(() => {
+          if (id !== this.activeId) return this.loadSessions()
+          this.controller?.abort()
           this.activeId = undefined
           this.activeSession = null
           this.messages = []

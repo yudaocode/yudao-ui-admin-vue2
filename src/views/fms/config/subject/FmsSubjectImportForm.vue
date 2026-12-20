@@ -130,7 +130,7 @@ export default {
       if (this.templateLoading) return
       this.templateLoading = true
       SubjectApi.getSubjectImportTemplate().then(response => {
-        this.$download.excel(response.data, '科目导入模板.xls')
+        this.$download.excel(response, '科目导入模板.xls')
       }).finally(() => { this.templateLoading = false })
     },
     reset() {

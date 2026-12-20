@@ -316,6 +316,15 @@
               </el-select>
             </el-form-item>
 
+            <template v-if="isApprovalNode && isNormalForm">
+              <el-divider content-position="left">退回后的审批方式</el-divider>
+              <el-form-item prop="returnApproveMode">
+                <el-radio-group v-model="draft.returnApproveMode">
+                  <el-radio :label="1">重新依次审批</el-radio>
+                  <el-radio :label="2">从当前节点审批</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </template>
             <el-divider content-position="left">审批人超时未处理时</el-divider>
             <el-form-item label="启用超时处理">
               <el-switch
@@ -509,9 +518,22 @@
             class="permission-row"
           >
             <span class="permission-field">{{ item.title }}</span>
-            <el-radio-group v-model="item.permission">
-              <el-radio :label="FieldPermissionType.READ">只读</el-radio>
-              <el-radio :label="FieldPermissionType.WRITE">编辑</el-radio>
+            <el-radio-group
+              v-model="item.permission"
+              @change="normalizeFieldPermissions(fieldsPermission)"
+            >
+              <el-radio
+                v-if="item.field.includes('.')"
+                label=""
+              >继承</el-radio>
+              <el-radio
+                :label="FieldPermissionType.READ"
+                :disabled="isPermissionDisabled(fieldsPermission, item.field, FieldPermissionType.READ)"
+              >只读</el-radio>
+              <el-radio
+                :label="FieldPermissionType.WRITE"
+                :disabled="isPermissionDisabled(fieldsPermission, item.field, FieldPermissionType.WRITE)"
+              >编辑</el-radio>
               <el-radio :label="FieldPermissionType.NONE">隐藏</el-radio>
             </el-radio-group>
           </div>
@@ -545,6 +567,7 @@
 </template>
 
 <script>
+import { expandPermissionFields, isPermissionDisabled, normalizeFieldPermissions } from '../formPermission'
 import {
   APPROVE_TYPE,
   ApproveType,
@@ -735,6 +758,8 @@ export default {
     }
   },
   methods: {
+    isPermissionDisabled,
+    normalizeFieldPermissions,
     createDraft(node) {
       const data = clone(node || {})
       const isApproval = Number(data.type) === NodeType.USER_TASK_NODE
@@ -758,6 +783,7 @@ export default {
       }
       data.approveMethod = Number(data.approveMethod) || ApproveMethodType.SEQUENTIAL_APPROVE
       data.approveRatio = Number(data.approveRatio) || 100
+      if (isApproval) data.returnApproveMode = data.returnApproveMode ?? 1
       data.rejectHandler = data.rejectHandler || { type: RejectHandlerType.FINISH_PROCESS, returnNodeId: '' }
       if (!data.rejectHandler.type) data.rejectHandler.type = RejectHandlerType.FINISH_PROCESS
       data.timeoutHandler = data.timeoutHandler || { enable: false, type: TimeoutHandlerType.REMINDER, timeDuration: 'PT6H', maxRemindCount: 1 }
@@ -849,12 +875,14 @@ export default {
     },
     refreshFieldsPermission() {
       const current = Array.isArray(this.draft.fieldsPermission) ? this.draft.fieldsPermission : []
-      this.fieldsPermission = this.formFieldList.map((field) => {
-        const found = current.find((item) => String(item.field) === String(field.field))
-        return { field: field.field, title: field.title, permission: found ? found.permission : FieldPermissionType.READ }
+      this.fieldsPermission = expandPermissionFields(this.formFieldList, this.formFieldsRef?.value || this.formFieldsRef).map(field => {
+        const found = current.find(item => item.field === field.field)
+        const fallback = field.field.includes('.') ? '' : FieldPermissionType.READ
+        return { field: field.field, title: field.title, permission: found?.permission ?? fallback }
       })
+      normalizeFieldPermissions(this.fieldsPermission)
     },
-    setAllPermission(permission) { this.fieldsPermission.forEach((item) => { item.permission = permission }) },
+    setAllPermission(permission) { this.fieldsPermission.forEach((item) => { item.permission = item.field.includes('.') ? '' : permission }) },
     operationButtonName(id) { return OPERATION_BUTTON_NAME.get(id) || `按钮${id}` },
     validateCandidate() {
       const strategy = Number(this.draft.candidateStrategy)
@@ -910,7 +938,7 @@ export default {
           ? clone(this.draft.assignEmptyHandler.userIds)
           : undefined
       }
-      data.fieldsPermission = clone(this.fieldsPermission)
+      data.fieldsPermission = clone(this.fieldsPermission.filter(item => item.permission))
       data.buttonsSetting = clone(this.buttonsSetting)
       ;['Create', 'Assign', 'Complete'].forEach((type) => {
         const key = `task${type}Listener`

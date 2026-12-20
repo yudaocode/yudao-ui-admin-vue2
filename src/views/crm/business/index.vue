@@ -185,7 +185,7 @@ export default {
     openDetail(id) { this.$router.push({ name: 'CrmBusinessDetail', params: { id }}).catch(() => {}) },
     openCustomerDetail(id) { this.$router.push({ name: 'CrmCustomerDetail', params: { id }}).catch(() => {}) },
     handleDelete(id) { this.$modal.confirm('确认删除该商机吗？').then(() => deleteBusiness(id)).then(() => { this.$modal.msgSuccess('删除成功'); this.getList() }).catch(() => {}) },
-    handleExport() { this.$modal.confirm('是否确认导出所有商机数据项？').then(() => { this.exportLoading = true; return exportBusiness(this.queryParams) }).then(response => this.$download.excel(response.data, '商机.xls')).catch(() => {}).finally(() => { this.exportLoading = false }) }
+    handleExport() { this.$modal.confirm('是否确认导出所有商机数据项？').then(() => { this.exportLoading = true; return exportBusiness(this.queryParams) }).then(response => this.$download.excel(response, '商机.xls')).catch(() => {}).finally(() => { this.exportLoading = false }) }
   }
 }
 </script>

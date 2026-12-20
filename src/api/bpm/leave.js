@@ -25,3 +25,8 @@ export function getLeavePage(query) {
     params: query
   })
 }
+
+// 修改请假申请
+export function updateLeave(data) {
+  return request({ url: '/bpm/oa/leave/update', method: 'put', data })
+}

@@ -77,7 +77,7 @@
 import { parseId } from '@/utils/id'
 import { FmsVoucherTemplateApi } from '@/api/fms/config/voucher-template'
 import { FmsVoucherTemplateCategoryApi } from '@/api/fms/config/voucher-template-category'
-import { FMS_ACCOUNT_SET_CACHE_KEY } from '@/views/fms/utils/context'
+import { useFmsStore } from '@/views/fms/store/fms'
 
 export default {
   name: 'FmsVoucherTemplateSelect',
@@ -112,7 +112,7 @@ export default {
     },
     readWritableStatus() {
       try {
-        const current = JSON.parse(localStorage.getItem(FMS_ACCOUNT_SET_CACHE_KEY) || 'null')
+        const current = useFmsStore().getAccountSet
         return Boolean(current && parseId(current.id) === parseId(this.accountSetId) &&
           [1, 3].includes(Number(current.level)))
       } catch (error) {

@@ -185,7 +185,7 @@ export default {
       if (!this.accountSetId) return
       this.exportLoading = true
       FmsLedgerApi.exportSubjectBalance(this.queryParams).then(response => {
-        this.$download.excel(response.data, buildPeriodFilename('科目余额表', this.queryParams.startMonth, this.queryParams.endMonth))
+        this.$download.excel(response, buildPeriodFilename('科目余额表', this.queryParams.startMonth, this.queryParams.endMonth))
       }).finally(() => { this.exportLoading = false })
     }
   }

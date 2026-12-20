@@ -281,6 +281,7 @@
       >
         <template #default="scope">
           <el-button
+            v-hasPermi="['pay:transfer:query']"
             type="text"
             size="mini"
             icon="el-icon-search"

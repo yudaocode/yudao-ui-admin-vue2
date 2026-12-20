@@ -91,7 +91,7 @@ export default {
   computed: {
     /** 申请编号（支持路由参数） */
     detailId() {
-      return this.id || this.$route.params.id || this.$route.query.id
+      return parseId(this.id || this.$route.params.id || this.$route.query.id)
     }
   },
   watch: {
@@ -110,7 +110,7 @@ export default {
         return
       }
       this.detailLoading = true
-      return ResignApplyApi.getResignApply(parseId(this.detailId)).then(response => {
+      return ResignApplyApi.getResignApply(this.detailId).then(response => {
         this.detailData = response.data
       }).finally(() => {
         this.detailLoading = false

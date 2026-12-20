@@ -56,3 +56,15 @@ export function exportPurchaseOrder(query) {
     responseType: 'blob'
   })
 }
+
+// 下载采购订单明细导入模板
+export function importPurchaseOrderItemTemplate() {
+  return request({ url: '/erp/purchase-order/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 采购订单明细导入
+export function importPurchaseOrderItem(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({ url: '/erp/purchase-order/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

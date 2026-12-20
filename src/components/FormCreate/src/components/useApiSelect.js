@@ -37,6 +37,30 @@ function parseFunc(funcText) {
   }
 }
 
+/** 表单和流程打印共用接口选择器的选项解析 */
+export async function getApiSelectOptions(props, query) {
+  const { url, method = 'GET', data, remote, remoteField = 'label', labelField = 'label', valueField = 'value' } = props
+  if (isEmpty(url)) return []
+  const config = { url, method: String(method).toLowerCase() === 'post' ? 'post' : 'get' }
+  if (config.method === 'post') {
+    config.data = { ...parseJson(data) }
+    if (remote) config.data[remoteField] = query
+  } else if (remote && query !== undefined) {
+    config.url += `${url.includes('?') ? '&' : '?'}${remoteField}=${encodeURIComponent(query)}`
+  }
+  const response = await request(config)
+  const result = response.data !== undefined ? response.data : response
+  const customParse = parseFunc(props.parseFunc)
+  if (customParse) return customParse(result) || []
+  const rows = Array.isArray(result) ? result : result?.list
+  if (!Array.isArray(rows)) return []
+  return rows.map(item => {
+    const label = parseExpression(item, labelField)
+    const value = props.returnType === 'name' ? label : parseExpression(item, valueField)
+    return { label, value }
+  })
+}
+
 export function createApiSelect(option) {
   return {
     name: option.name,
@@ -140,55 +164,7 @@ export function createApiSelect(option) {
       },
       async getOptions() {
         this.options = []
-        if (isEmpty(this.url)) {
-          return
-        }
-        if (String(this.method).toUpperCase() === 'POST') {
-          const data = parseJson(this.data)
-          if (this.remote) {
-            data[this.remoteField] = this.queryParam
-          }
-          const response = await request({
-            url: this.url,
-            method: 'post',
-            data
-          })
-          this.parseOptions(response.data !== undefined ? response.data : response)
-        } else {
-          let url = this.url
-          if (this.remote && this.queryParam !== undefined) {
-            url += `${url.includes('?') ? '&' : '?'}${this.remoteField}=${encodeURIComponent(this.queryParam)}`
-          }
-          const response = await request({
-            url,
-            method: 'get'
-          })
-          this.parseOptions(response.data !== undefined ? response.data : response)
-        }
-      },
-      parseOptions(data) {
-        const customParse = parseFunc(this.parseFunc)
-        if (customParse) {
-          this.options = customParse(data) || []
-          return
-        }
-        if (Array.isArray(data)) {
-          this.parseOptionsList(data)
-          return
-        }
-        if (data && Array.isArray(data.list)) {
-          this.parseOptionsList(data.list)
-        }
-      },
-      parseOptionsList(data) {
-        this.options = data.map((item) => {
-          const label = parseExpression(item, this.labelField)
-          let value = parseExpression(item, this.valueField)
-          if (this.returnType === 'name') {
-            value = label
-          }
-          return { label, value }
-        })
+        this.options = await getApiSelectOptions(this, this.queryParam)
       },
       async remoteMethod(query) {
         if (!query) {

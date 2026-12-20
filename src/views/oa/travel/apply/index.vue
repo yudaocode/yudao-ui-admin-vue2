@@ -348,7 +348,7 @@ export default {
       ].includes(row.status)
     },
     handleDelete(id) {
-      return this.$modal.delConfirm().then(() => {
+      return this.$modal.confirm('是否确认删除选中的数据？').then(() => {
         return TravelApi.deleteTravelApply(id)
       }).then(() => {
         this.$modal.msgSuccess('删除成功')

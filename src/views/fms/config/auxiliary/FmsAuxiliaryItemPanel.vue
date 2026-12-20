@@ -302,7 +302,7 @@ export default {
         this.exportLoading = true
         return FmsAuxiliaryItemApi.exportAuxiliaryItem(Object.assign({}, this.queryParams))
       }).then(response => {
-        this.$download.excel(response.data, this.auxiliaryType.name + '.xlsx')
+        this.$download.excel(response, this.auxiliaryType.name + '.xlsx')
       }).catch(() => {
       }).finally(() => {
         this.exportLoading = false

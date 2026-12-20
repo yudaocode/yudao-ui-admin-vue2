@@ -60,3 +60,16 @@ export function exportProductCategory(query) {
     responseType: 'blob'
   })
 }
+
+// 下载产品分类导入模板
+export function importProductCategoryTemplate() {
+  return request({ url: '/erp/product-category/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 产品分类导入
+export function importProductCategory(file, updateSupport) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('updateSupport', updateSupport)
+  return request({ url: '/erp/product-category/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

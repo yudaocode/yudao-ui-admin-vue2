@@ -308,7 +308,7 @@ export default {
       itemId: undefined,
       quantity: undefined,
       batchId: undefined,
-      rqcCheckFlag: true,
+      rqcCheckFlag: false,
       remark: undefined
     })
     const formRules = reactive({

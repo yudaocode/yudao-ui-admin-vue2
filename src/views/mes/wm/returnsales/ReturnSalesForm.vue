@@ -139,6 +139,7 @@
         </el-button>
         <el-button
           v-if="isEditable && formData.status === MesWmReturnSalesStatusEnum.PREPARE"
+          v-hasPermi="['mes:wm-return-sales:submit']"
           type="warning"
           :disabled="formLoading"
           @click="handleSubmit"
@@ -299,7 +300,8 @@ export default {
     /** 执行上架 */
     const handleStock = async() => {
       try {
-        await message.confirm('确认执行上架？')
+        const { data: quantityMatch } = await WmReturnSalesApi.checkReturnSalesQuantity(formData.value.id)
+        await message.confirm(quantityMatch ? '确认执行上架？' : '退货数量与上架数量不一致，确认执行上架？')
         formLoading.value = true;
         (await WmReturnSalesApi.stockReturnSales(formData.value.id)).data
         message.success('上架成功')

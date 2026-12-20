@@ -89,7 +89,7 @@
 <script>
 import { parseId } from '@/utils/id'
 import { FmsDigestApi } from '@/api/fms/config/digest'
-import { FMS_ACCOUNT_SET_CACHE_KEY } from '@/views/fms/utils/context'
+import { useFmsStore } from '@/views/fms/store/fms'
 
 export default {
   name: 'FmsDigestLibrary',
@@ -122,7 +122,7 @@ export default {
     },
     readWritableStatus() {
       try {
-        const current = JSON.parse(localStorage.getItem(FMS_ACCOUNT_SET_CACHE_KEY) || 'null')
+        const current = useFmsStore().getAccountSet
         return !!(current && parseId(current.id) === this.accountSetId && [1, 3].includes(Number(current.level)))
       } catch (e) {
         return false

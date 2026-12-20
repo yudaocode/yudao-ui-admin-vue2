@@ -8,3 +8,16 @@ export function createCustomer(data) { return request({ url: '/erp/customer/crea
 export function updateCustomer(data) { return request({ url: '/erp/customer/update', method: 'put', data }) }
 export function deleteCustomer(id) { return request({ url: '/erp/customer/delete?id=' + id, method: 'delete' }) }
 export function exportCustomer(query) { return request({ url: '/erp/customer/export-excel', method: 'get', params: query, responseType: 'blob' }) }
+
+// 下载客户导入模板
+export function importCustomerTemplate() {
+  return request({ url: '/erp/customer/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 客户导入
+export function importCustomer(file, updateSupport) {
+  const data = new FormData()
+  data.append('file', file)
+  data.append('updateSupport', updateSupport)
+  return request({ url: '/erp/customer/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

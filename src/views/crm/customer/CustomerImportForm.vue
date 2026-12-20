@@ -169,7 +169,7 @@ export default {
     },
     async importTemplate() {
       const response = await importCustomerTemplate()
-      this.$download.excel(response.data, '客户导入模版.xls')
+      this.$download.excel(response, '客户导入模版.xls')
     }
   }
 }

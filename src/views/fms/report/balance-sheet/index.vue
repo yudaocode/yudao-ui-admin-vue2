@@ -214,7 +214,7 @@ export default {
       if (!this.queryParams.endMonth) return
       this.exportLoading = true
       FmsBalanceSheetApi.exportBalanceSheet(this.queryParams).then(response => {
-        this.$download.excel(response.data, '资产负债表-' + this.periodLabel + '.xls')
+        this.$download.excel(response, '资产负债表-' + this.periodLabel + '.xls')
       }).finally(() => {
         this.exportLoading = false
       })

@@ -30,6 +30,11 @@
         </details>
         <details v-else-if="part.toolCall">
           <summary>工具调用 · {{ part.toolCall.name || part.toolCall.toolName }}</summary>
+          <div v-if="part.toolCall.subAgent">
+            {{ part.toolCall.subAgent.agentName || '子 Agent' }} ·
+            {{ ['生成中', '已完成', '失败', '已停止'][part.toolCall.subAgent.status] || '等待中' }}
+            <span v-if="part.toolCall.subAgent.totalTokens != null">{{ part.toolCall.subAgent.totalTokens }} Tokens</span>
+          </div>
           <pre>{{ part.toolCall.input }}</pre>
           <pre v-if="part.toolCall.output != null">{{ part.toolCall.output }}</pre>
           <pre v-if="part.toolCall.error">{{ part.toolCall.error }}</pre>

@@ -344,13 +344,17 @@ export default {
         .then(([detailResponse, customerResponse, userResponse, accountResponse]) => {
           if (detailResponse) {
             this.formData = Object.assign(this.defaultForm(), detailResponse.data)
-            this.formData.items = detailResponse.data.items || []
+            this.formData.items = (detailResponse.data.items || []).map(row => ({
+              ...row,
+              taxPercent: row.taxPercent ?? undefined,
+              productPrice: row.productPrice ?? undefined
+            }))
           }
           this.customerList = customerResponse.data
           this.userList = userResponse.data
           this.accountList = accountResponse.data
           const defaultAccount = this.accountList.find((item) => item.defaultStatus)
-          if (defaultAccount) this.formData.accountId = defaultAccount.id
+          if (!detailResponse && defaultAccount) this.formData.accountId = defaultAccount.id
           this.calculateTotals()
         })
         .finally(() => {
@@ -406,18 +410,20 @@ export default {
       this.formData.remark = order.remark
       this.formData.fileUrl = order.fileUrl || ''
       const items = Array.isArray(order.items) ? order.items : []
-      items.forEach((item) => {
-        item.count = (item.outCount == null ? 0 : item.outCount) -
-          (item.returnCount == null ? 0 : item.returnCount)
-        item.orderItemId = item.id
-        item.id = undefined
-      })
-      this.formData.items = items.filter((item) => item.count > 0)
+      this.formData.items = items.map(item => ({
+        ...item,
+        id: undefined,
+        orderItemId: item.id,
+        productPrice: item.productPrice ?? undefined,
+        taxPercent: item.taxPercent ?? undefined,
+        count: (Number(item.outCount) || 0) - (Number(item.returnCount) || 0)
+      })).filter(item => item.count > 0)
       this.calculateTotals()
     },
     submitForm() {
       this.$refs.form.validate((valid) => {
         if (!valid) return
+        if (!this.formData.items?.length) return this.$modal.msgWarning('产品明细不能为空')
         const itemForm = this.$refs.itemForm
         const submit = () => {
           this.formLoading = true

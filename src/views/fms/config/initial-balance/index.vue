@@ -633,7 +633,7 @@ export default {
       if (!this.accountSetId || this.exportLoading) return
       this.exportLoading = true
       FmsInitialBalanceApi.exportInitialBalance(this.accountSetId).then(response => {
-        this.$download.excel(response.data, '财务初始余额.xlsx')
+        this.$download.excel(response, '财务初始余额.xlsx')
       }).finally(() => {
         this.exportLoading = false
       })

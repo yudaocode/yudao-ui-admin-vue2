@@ -246,7 +246,16 @@ export default {
       productList: [],
       formRules: {
         productId: [{ required: true, message: '产品不能为空', trigger: 'blur' }],
-        count: [{ required: true, message: '产品数量不能为空', trigger: 'blur' }]
+        count: [
+          { required: true, message: '产品数量不能为空', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              const valid = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0
+              callback(valid ? undefined : new Error('产品数量必须大于 0'))
+            },
+            trigger: 'blur'
+          }
+        ]
       }
     }
   },
@@ -320,7 +329,7 @@ export default {
       if (product) {
         row.productUnitName = product.unitName
         row.productBarCode = product.barCode
-        row.productPrice = product.salePrice
+        row.productPrice = product.salePrice ?? undefined
       }
       this.setStockCount(row)
     },
@@ -333,12 +342,12 @@ export default {
     },
     recalculate() {
       (this.formData || []).forEach((item) => {
-        item.totalProductPrice = erpPriceMultiply(item.productPrice, item.count)
-        item.taxPrice = erpPriceMultiply(item.totalProductPrice, Number(item.taxPercent) / 100)
+        this.$set(item, 'totalProductPrice', erpPriceMultiply(item.productPrice, item.count))
+        this.$set(item, 'taxPrice', erpPriceMultiply(item.totalProductPrice, (Number(item.taxPercent) || 0) / 100))
         if (item.totalProductPrice !== undefined && item.totalProductPrice !== null) {
-          item.totalPrice = item.totalProductPrice + (item.taxPrice || 0)
+          this.$set(item, 'totalPrice', item.totalProductPrice + (item.taxPrice || 0))
         } else {
-          item.totalPrice = undefined
+          this.$set(item, 'totalPrice', undefined)
         }
       })
     },

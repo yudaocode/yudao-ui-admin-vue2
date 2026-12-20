@@ -381,7 +381,7 @@ export default {
         this.exportLoading = true
         return SubjectApi.exportSubject(this.accountSetId, this.subjectType)
       }).then(response => {
-        this.$download.excel(response.data, '科目设置.xls')
+        this.$download.excel(response, '科目设置.xls')
       }).finally(() => { this.exportLoading = false })
     }
   }

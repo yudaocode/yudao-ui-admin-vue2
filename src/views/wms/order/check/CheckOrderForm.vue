@@ -62,7 +62,7 @@
           ><el-date-picker
             v-model="formData.orderTime"
             type="date"
-            value-format="yyyy-MM-dd HH:mm:ss"
+            value-format="timestamp"
             style="width: 100%"
             placeholder="请选择单据日期"
           /></el-form-item></el-col>
@@ -178,6 +178,7 @@
           /></template></el-table-column>
           <el-table-column
             label="盈亏数"
+            prop="differenceQuantity"
             width="120"
             align="right"
           ><template slot-scope="scope"><span :class="getLossClass(getDifferenceQuantity(scope.row))">{{
@@ -185,6 +186,7 @@
           }}</span></template></el-table-column>
           <el-table-column
             label="实际盈亏金额(元)"
+            prop="differencePrice"
             width="160"
             align="right"
           ><template slot-scope="scope"><span :class="getLossClass(getDifferencePrice(scope.row))">{{
@@ -340,15 +342,7 @@ export default {
       }
     },
     today() {
-      const date = new Date()
-      return (
-        date.getFullYear() +
-        '-' +
-        String(date.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(date.getDate()).padStart(2, '0') +
-        ' 00:00:00'
-      )
+      return new Date().setHours(0, 0, 0, 0)
     },
     getDifferenceQuantity(detail) {
       return Number(detail.checkQuantity || 0) - Number(detail.quantity || 0)
@@ -590,7 +584,7 @@ export default {
           : (this.$modal.msgError('至少包含一条盘库明细'), false)
       }
       const invalid = this.formData.details.findIndex(
-        (item) => item.checkQuantity === undefined || item.checkQuantity < 0
+        (item) => item.checkQuantity == null || item.checkQuantity === '' || item.checkQuantity < 0
       )
       if (invalid >= 0) {
         this.$modal.msgError(

@@ -55,7 +55,7 @@ export function getTenantPackagePage(query) {
 // 获取租户套餐精简信息列表
 export function getTenantPackageList() {
   return request({
-    url: '/system/tenant-package/simple-list',
+    url: '/system/tenant-package/get-simple-list',
     method: 'get'
   })
 }

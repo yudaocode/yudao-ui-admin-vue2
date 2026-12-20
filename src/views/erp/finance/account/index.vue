@@ -128,6 +128,6 @@ export default { name: 'ErpAccount', components: { AccountForm }, data() { retur
   handleQuery() { this.queryParams.pageNo = 1; this.getList() }, resetQuery() { this.resetForm('queryForm'); this.handleQuery() }, openForm(type, id) { this.$refs.form.open(type, id) },
   changeDefault(row) { const val = row.defaultStatus; const text = val ? '设置' : '取消'; this.$modal.confirm('确认要' + text + '"' + row.name + '"默认吗？').then(() => updateAccountDefaultStatus(row.id, val)).then(() => { this.getList() }).catch(() => { row.defaultStatus = !val }) },
   handleDelete(id) { this.$modal.confirm('是否确认删除结算账户编号为"' + id + '"的数据项?').then(() => deleteAccount(id)).then(() => { this.$modal.msgSuccess('删除成功'); this.getList() }).catch(() => {}) },
-  handleExport() { this.$modal.confirm('是否确认导出所有结算账户数据项?').then(() => { this.exportLoading = true; return exportAccount(this.queryParams) }).then(response => this.$download.excel(response.data, '结算账户.xls')).catch(() => {}).finally(() => { this.exportLoading = false }) }
+  handleExport() { this.$modal.confirm('是否确认导出所有结算账户数据项?').then(() => { this.exportLoading = true; return exportAccount(this.queryParams) }).then(response => this.$download.excel(response, '结算账户.xls')).catch(() => {}).finally(() => { this.exportLoading = false }) }
 }}
 </script>

@@ -107,6 +107,16 @@
           label="出库产品清单"
           name="item"
         >
+          <ExcelImportForm
+            v-if="!disabled"
+            v-hasPermi="['erp:stock-out:create']"
+            detail
+            title="其它出库明细导入"
+            template-file-name="其它出库单明细导入模板.xls"
+            :import-api="importStockOutItem"
+            :template-api="importStockOutItemTemplate"
+            @success="handleImportItems"
+          />
           <StockOutItemForm
             ref="itemForm"
             :items="formData.items"
@@ -132,6 +142,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importStockOutItem, importStockOutItemTemplate } from '@/api/erp/stock/out'
 import FileUpload from '@/components/FileUpload'
 import { getCustomerSimpleList } from '@/api/erp/sale/customer'
 import { StockOutApi } from '@/api/erp/stock/out'
@@ -139,7 +151,7 @@ import StockOutItemForm from './components/StockOutItemForm.vue'
 
 export default {
   name: 'StockOutForm',
-  components: { FileUpload, StockOutItemForm },
+  components: { ExcelImportForm, FileUpload, StockOutItemForm },
   data() {
     return {
       dialogVisible: false,
@@ -160,6 +172,17 @@ export default {
     }
   },
   methods: {
+    importStockOutItem,
+    importStockOutItemTemplate,
+    handleImportItems({ rows }) {
+      if (!rows?.length) return
+      // 追加解析成功的明细，移除新增时的默认空行
+      const items = this.formData.items.filter(item => item.productId)
+      this.formData.items = [...items, ...rows.map(row => ({
+        ...row,
+        productPrice: row.productPrice ?? undefined
+      }))]
+    },
     defaultForm() {
       return {
         id: undefined,
@@ -193,7 +216,10 @@ export default {
           if (detailResponse) {
             const detail = detailResponse.data
             this.formData = Object.assign(this.defaultForm(), detail)
-            this.formData.items = detail.items || []
+            this.formData.items = (detail.items || []).map(row => ({
+              ...row,
+              productPrice: row.productPrice ?? undefined
+            }))
           }
           this.customerList = customerResponse.data
         })
@@ -214,6 +240,7 @@ export default {
     submitForm() {
       this.$refs.form.validate((valid) => {
         if (!valid) return
+        if (!this.formData.items?.length) return this.$modal.msgWarning('产品明细不能为空')
         const itemForm = this.$refs.itemForm
         const submit = () => {
           this.formLoading = true

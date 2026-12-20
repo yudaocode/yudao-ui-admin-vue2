@@ -265,7 +265,7 @@ export default {
       try {
         this.exportLoading = true
         const res = await Demo02CategoryApi.exportDemo02Category(this.queryParams)
-        this.$download.excel(res.data, '示例分类.xls')
+        this.$download.excel(res, '示例分类.xls')
       } catch {
         // 取消操作或请求失败时保留当前状态
       } finally {

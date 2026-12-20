@@ -349,7 +349,7 @@ export default {
       this.exportLoading = true
       try {
         const response = await CustomerApi.exportCustomer(this.queryParams)
-        this.$download.excel(response.data, '客户公海.xls')
+        this.$download.excel(response, '客户公海.xls')
       } finally {
         this.exportLoading = false
       }

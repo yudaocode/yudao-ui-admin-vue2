@@ -1,5 +1,5 @@
 import { login, logout, getInfo, socialLogin, smsLogin } from '@/api/login'
-import { setToken, removeToken } from '@/utils/auth'
+import { setToken, removeToken, removeVisitTenantId } from '@/utils/auth'
 
 const user = {
   state: {
@@ -48,6 +48,7 @@ const user = {
         login(username, password, captchaVerification, socialType, socialCode, socialState).then(res => {
           res = res.data
           // 设置 token
+          removeVisitTenantId()
           setToken(res)
           resolve()
         }).catch(error => {
@@ -65,6 +66,7 @@ const user = {
         socialLogin(type, code, state).then(res => {
           res = res.data
           // 设置 token
+          removeVisitTenantId()
           setToken(res)
           resolve()
         }).catch(error => {
@@ -81,6 +83,7 @@ const user = {
         smsLogin(mobile, mobileCode).then(res => {
           res = res.data
           // 设置 token
+          removeVisitTenantId()
           setToken(res)
           resolve()
         }).catch(error => {
@@ -117,6 +120,7 @@ const user = {
     LogOut({ commit, state }) {
       return new Promise((resolve, reject) => {
         logout(state.token).then(() => {
+          commit('SET_ID', 0)
           commit('SET_DEPT_ID', undefined)
           commit('SET_ROLES', [])
           commit('SET_PERMISSIONS', [])

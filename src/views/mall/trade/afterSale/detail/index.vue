@@ -96,26 +96,31 @@
         <el-descriptions-item label-class-name="no-colon">
           <el-button
             v-if="formData.status === 10"
+            v-hasPermi="['trade:after-sale:agree']"
             type="primary"
             @click="agree"
           >同意售后</el-button>
           <el-button
             v-if="formData.status === 10"
+            v-hasPermi="['trade:after-sale:disagree']"
             type="primary"
             @click="disagree"
           >拒绝售后</el-button>
           <el-button
             v-if="formData.status === 30"
+            v-hasPermi="['trade:after-sale:receive']"
             type="primary"
             @click="receive"
           >确认收货</el-button>
           <el-button
             v-if="formData.status === 30"
+            v-hasPermi="['trade:after-sale:receive']"
             type="primary"
             @click="refuse"
           >拒绝收货</el-button>
           <el-button
             v-if="formData.status === 40"
+            v-hasPermi="['trade:after-sale:refund']"
             type="primary"
             @click="refund"
           >确认退款</el-button>

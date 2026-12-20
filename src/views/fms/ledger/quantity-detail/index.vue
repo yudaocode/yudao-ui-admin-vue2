@@ -177,7 +177,7 @@ export default {
       if (!this.queryParams.subjectId) return
       this.exportLoading = true
       FmsLedgerApi.exportQuantityDetail(this.queryParams).then(response => {
-        this.$download.excel(response.data, buildPeriodFilename('数量金额明细账', this.queryParams.startMonth, this.queryParams.endMonth))
+        this.$download.excel(response, buildPeriodFilename('数量金额明细账', this.queryParams.startMonth, this.queryParams.endMonth))
       }).finally(() => { this.exportLoading = false })
     }
   }

@@ -381,7 +381,7 @@ export default {
         await this.$modal.confirm('是否确认导出交易状况数据？')
         this.exportLoading = true
         const response = await exportTradeStatisticsExcel({ times: times.slice() })
-        download.excel(response.data, '交易状况.xls')
+        download.excel(response, '交易状况.xls')
       } catch (error) {
         // 用户取消导出时无需提示；请求异常由全局请求拦截器统一处理。
       } finally {

@@ -29,6 +29,10 @@ export const WmReturnSalesApi = {
   finishReturnSales: async(id) => {
     return await request({ method: 'put', url: '/mes/wm/return-sales/finish?id=' + id })
   },
+  // 校验退货数量与实际明细数量是否一致
+  checkReturnSalesQuantity(id) {
+    return request({ method: 'get', url: '/mes/wm/return-sales/check-quantity', params: { id }})
+  },
   // 执行上架
   stockReturnSales: async(id) => {
     return await request({ method: 'put', url: '/mes/wm/return-sales/stock?id=' + id })

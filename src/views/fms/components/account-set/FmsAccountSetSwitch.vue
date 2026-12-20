@@ -51,7 +51,7 @@
 
 <script>
 import { updateAccountSetDefaultStatus } from '@/api/fms/config/account-user'
-import { useFmsStore } from '@/views/fms/store/fms'
+import { getAccountSetOwner, useFmsStore } from '@/views/fms/store/fms'
 import FmsAccountSetGuide from './FmsAccountSetGuide.vue'
 
 const FMS_ROUTE_PREFIX = '/fms'
@@ -86,6 +86,7 @@ export default {
     }
   },
   watch: {
+    '$store.getters.userId': 'resetAccountSet',
     accountSetId: {
       immediate: true,
       handler(id) {
@@ -106,11 +107,26 @@ export default {
       this.showAccountSetGuide()
     }
   },
+  created() {
+    this.$root.$on('visit-tenant-change', this.resetAccountSet)
+  },
+  beforeDestroy() {
+    this.$root.$off('visit-tenant-change', this.resetAccountSet)
+  },
   methods: {
+    resetAccountSet() {
+      this.fmsStore.resetContext()
+      this.accountSetListLoaded = false
+      this.loading = false
+      this.accountSetGuideShown = false
+      if (this.isFmsRoute && getAccountSetOwner()) this.loadAccountSetList()
+    },
     loadAccountSetList(force) {
+      const owner = getAccountSetOwner()
       if (this.loading) return Promise.resolve()
       this.loading = true
       return this.fmsStore.loadAccountSetList(Boolean(force)).then(() => {
+        if (owner !== getAccountSetOwner()) return
         this.accountSetListLoaded = true
         const accountSet = this.accountSetList.find(item => item.id === this.accountSetId)
         if (!accountSet) {
@@ -125,9 +141,9 @@ export default {
           companyName: accountSet.companyName,
           level: accountSet.level
         })
-        return undefined
+        return this.loadCurrentMonthIfNeeded()
       }).finally(() => {
-        this.loading = false
+        if (owner === getAccountSetOwner()) this.loading = false
       })
     },
     showAccountSetGuide() {
@@ -144,12 +160,13 @@ export default {
       return Promise.resolve()
     },
     loadCurrentMonthIfNeeded() {
-      if (this.isFmsRoute && this.accountSetId && !this.fmsStore.getCurrentMonth) {
+      if (this.isFmsRoute && this.accountSetListLoaded && this.accountSetId && !this.fmsStore.getCurrentMonth) {
         return this.fmsStore.loadCurrentMonth()
       }
       return Promise.resolve()
     },
     async handleChange(id) {
+      const owner = getAccountSetOwner()
       const previousAccountSetId = this.accountSetId
       if (id === previousAccountSetId) return
       const accountSet = this.accountSetList.find(item => item.id === id)
@@ -169,9 +186,11 @@ export default {
         this.selectedAccountSetId = previousAccountSetId
         return
       }
+      if (owner !== getAccountSetOwner()) return
       this.switching = true
       try {
         await updateAccountSetDefaultStatus(accountSet.id)
+        if (owner !== getAccountSetOwner()) return
         this.fmsStore.setAccountSet({
           id: accountSet.id,
           companyName: accountSet.companyName,

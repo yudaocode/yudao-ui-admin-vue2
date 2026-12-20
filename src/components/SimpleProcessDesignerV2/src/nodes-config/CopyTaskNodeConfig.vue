@@ -255,10 +255,6 @@
             >全部只读</el-button>
             <el-button
               size="mini"
-              @click="setAllPermission(FieldPermissionType.WRITE)"
-            >全部可编辑</el-button>
-            <el-button
-              size="mini"
               @click="setAllPermission(FieldPermissionType.NONE)"
             >全部隐藏</el-button>
           </div>
@@ -268,9 +264,18 @@
             class="permission-row"
           >
             <span class="permission-field">{{ item.title || item.field }}</span>
-            <el-radio-group v-model="item.permission">
-              <el-radio :label="FieldPermissionType.READ">只读</el-radio>
-              <el-radio :label="FieldPermissionType.WRITE">编辑</el-radio>
+            <el-radio-group
+              v-model="item.permission"
+              @change="normalizeFieldPermissions(fieldsPermission)"
+            >
+              <el-radio
+                v-if="item.field.includes('.')"
+                label=""
+              >继承</el-radio>
+              <el-radio
+                :label="FieldPermissionType.READ"
+                :disabled="isPermissionDisabled(fieldsPermission, item.field, FieldPermissionType.READ)"
+              >只读</el-radio>
               <el-radio :label="FieldPermissionType.NONE">隐藏</el-radio>
             </el-radio-group>
           </div>
@@ -293,6 +298,7 @@
 </template>
 
 <script>
+import { expandPermissionFields, isPermissionDisabled, normalizeFieldPermissions } from '../formPermission'
 import {
   CandidateStrategy,
   CANDIDATE_STRATEGY,
@@ -501,6 +507,8 @@ export default {
     }
   },
   methods: {
+    isPermissionDisabled,
+    normalizeFieldPermissions,
     strategyIs(strategy) {
       return Number(this.draft.candidateStrategy) === Number(strategy)
     },
@@ -551,16 +559,15 @@ export default {
       const current = Array.isArray(this.draft && this.draft.fieldsPermission)
         ? this.draft.fieldsPermission
         : []
-      this.fieldsPermission = this.formFields.map((field) => {
-        const found = current.find((item) => String(item.field) === String(field.field))
-        const permission = found && found.permission !== undefined
-          ? String(found.permission)
-          : FieldPermissionType.READ
-        return { field: field.field, title: field.title, permission }
+      this.fieldsPermission = expandPermissionFields(this.formFields, this.formFieldsRef?.value || this.formFieldsRef).map(field => {
+        const found = current.find(item => item.field === field.field)
+        const fallback = field.field.includes('.') ? '' : FieldPermissionType.READ
+        return { field: field.field, title: field.title, permission: found?.permission === FieldPermissionType.WRITE ? fallback : found?.permission ?? fallback }
       })
+      normalizeFieldPermissions(this.fieldsPermission)
     },
     setAllPermission(permission) {
-      this.fieldsPermission.forEach((item) => { item.permission = permission })
+      this.fieldsPermission.forEach((item) => { item.permission = item.field.includes('.') ? '' : permission })
     },
     findNames(list, ids) {
       return (ids || []).map((id) => {
@@ -625,7 +632,7 @@ export default {
         this.$set(this.flowNode, 'candidateParam', candidateParam)
       }
       this.$set(this.flowNode, 'showText', text)
-      this.$set(this.flowNode, 'fieldsPermission', clone(this.fieldsPermission))
+      this.$set(this.flowNode, 'fieldsPermission', clone(this.fieldsPermission.filter(item => item.permission)))
       this.visible = false
       return true
     },

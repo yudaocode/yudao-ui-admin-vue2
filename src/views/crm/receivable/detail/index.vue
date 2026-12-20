@@ -5,7 +5,8 @@
       :loading="loading"
     >
       <el-button
-        v-if="permissionReady && canWrite"
+        v-if="permissionReady && canWrite && receivable.auditStatus === 0"
+        v-hasPermi="['crm:receivable:update']"
         type="primary"
         size="small"
         @click="openForm('update', receivable.id)"

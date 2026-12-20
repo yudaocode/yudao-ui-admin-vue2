@@ -155,7 +155,11 @@ export default /* @__PURE__*/ _defineComponent({
     const emit = __emit // 定义 success 事件，用于操作成功后的回调
     const submitForm = async() => {
       // 校验数据源配置
-      await sourceConfigRef.value?.validate()
+      if (!sourceConfigRef.value?.getData()?.length) {
+        message.error('请至少添加一条数据源配置')
+        return
+      }
+      if (!await sourceConfigRef.value.validate().catch(() => false)) return
       formData.value.sourceConfigs = sourceConfigRef.value?.getData() || []
       // 校验表单
       await formRef.value.validate()

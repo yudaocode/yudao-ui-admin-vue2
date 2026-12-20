@@ -4,6 +4,7 @@
     class="receivable-list"
   >
     <div class="toolbar"><el-button
+      v-hasPermi="['crm:receivable:create']"
       type="primary"
       size="small"
       @click="openForm('create')"
@@ -65,6 +66,7 @@
         fixed="right"
         width="140"
       ><template slot-scope="scope"><el-button
+        v-if="scope.row.auditStatus === 0"
         v-hasPermi="['crm:receivable:update']"
         type="text"
         size="mini"

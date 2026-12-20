@@ -147,12 +147,13 @@
         <template slot-scope="scope">
           <el-form-item
             :prop="'items.' + scope.$index + '.productPrice'"
+            :rules="formRules.productPrice"
             class="item-form-item"
           >
             <el-input-number
               v-model="scope.row.productPrice"
               controls-position="right"
-              :min="0.01"
+              :min="0"
               :precision="2"
               style="width: 100%"
             />
@@ -276,9 +277,19 @@ export default {
       warehouseList: [],
       defaultWarehouse: undefined,
       formRules: {
+        productPrice: [{ required: true, message: '产品单价不能为空', trigger: 'blur' }],
         warehouseId: [{ required: true, message: '仓库不能为空', trigger: 'blur' }],
         productId: [{ required: true, message: '产品不能为空', trigger: 'blur' }],
-        count: [{ required: true, message: '产品数量不能为空', trigger: 'blur' }]
+        count: [
+          { required: true, message: '产品数量不能为空', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              const valid = value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) > 0
+              callback(valid ? undefined : new Error('产品数量必须大于 0'))
+            },
+            trigger: 'blur'
+          }
+        ]
       }
     }
   },
@@ -342,7 +353,7 @@ export default {
       const items = this.formData || []
       items.forEach((item) => {
         const totalProductPrice = erpPriceMultiply(item.productPrice, item.count)
-        const taxPrice = erpPriceMultiply(totalProductPrice, Number(item.taxPercent) / 100)
+        const taxPrice = erpPriceMultiply(totalProductPrice, (Number(item.taxPercent) || 0) / 100)
         const totalPrice = totalProductPrice != null
           ? totalProductPrice + (taxPrice || 0)
           : undefined

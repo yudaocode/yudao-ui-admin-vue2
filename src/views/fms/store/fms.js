@@ -1,17 +1,25 @@
 import { isPositiveId, parseId } from '@/utils/id'
 import Vue from 'vue'
+import store from '@/store'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import { FmsClosingPeriodApi } from '@/api/fms/closing/period'
 import { getAccountSetList } from '@/api/fms/config/account-set'
 import { FmsAccountUserLevelEnum } from '@/api/fms/config/account-user'
 
 export const FMS_ACCOUNT_SET_CACHE_KEY = 'fmsAccountSet'
 
-function readCachedAccountSet() {
+// 账套选择和成员权限只能在同一用户、同一访问租户下使用
+export function getAccountSetOwner() {
+  const userId = store.getters.userId
+  return userId ? [getTenantId(), getVisitTenantId(), userId].join(':') : undefined
+}
+
+export function readCachedAccountSet() {
   if (typeof localStorage === 'undefined') return undefined
   try {
     const accountSet = JSON.parse(localStorage.getItem(FMS_ACCOUNT_SET_CACHE_KEY) || 'null')
     const id = parseId(accountSet && accountSet.id)
-    if (!isPositiveId(id)) return undefined
+    if (!isPositiveId(id) || !accountSet.owner || accountSet.owner !== getAccountSetOwner()) return undefined
     return {
       id,
       companyName: accountSet.companyName || '',
@@ -41,7 +49,8 @@ function removeCachedAccountSet() {
 }
 
 const state = Vue.observable({
-  accountSet: readCachedAccountSet(),
+  accountSet: undefined,
+  owner: undefined,
   currentMonth: undefined,
   accountSetList: [],
   accountSetListLoaded: false
@@ -49,29 +58,33 @@ const state = Vue.observable({
 
 const fmsStore = {
   get getAccountSet() {
-    return state.accountSet
+    return state.owner === getAccountSetOwner() ? state.accountSet : undefined
   },
   get getAccountSetId() {
-    return state.accountSet && state.accountSet.id
+    return this.getAccountSet?.id
   },
   get getCurrentMonth() {
-    return state.currentMonth
+    return this.getAccountSet && state.currentMonth
   },
   get isAccountSetWritable() {
-    const level = state.accountSet && state.accountSet.level
+    const level = this.getAccountSet?.level
     return state.accountSetListLoaded &&
       (level === FmsAccountUserLevelEnum.OWNER || level === FmsAccountUserLevelEnum.WRITE)
   },
   get getAccountSetList() {
-    return state.accountSetList
+    return state.owner === getAccountSetOwner() ? state.accountSetList : []
   },
   loadAccountSetList(force) {
+    const owner = getAccountSetOwner()
+    if (!owner) return Promise.resolve([])
+    if (state.owner !== owner) this.resetContext()
     if (state.accountSetListLoaded && !force) return Promise.resolve(state.accountSetList)
     return getAccountSetList().then(response => {
+      if (owner !== getAccountSetOwner()) return []
       const rows = response.data
       state.accountSetList = rows
       state.accountSetListLoaded = true
-      const accountSet = state.accountSet
+      const accountSet = this.getAccountSet || readCachedAccountSet()
       const selected = state.accountSetList.find(item => accountSet && item.id === accountSet.id && item.initialized) ||
         state.accountSetList.find(item => item.defaultStatus && item.initialized) ||
         state.accountSetList.find(item => item.initialized)
@@ -87,7 +100,17 @@ const fmsStore = {
       return state.accountSetList
     })
   },
+  resetContext() {
+    if (state.owner && state.owner !== getAccountSetOwner()) removeCachedAccountSet()
+    state.accountSet = undefined
+    state.currentMonth = undefined
+    state.accountSetList = []
+    state.accountSetListLoaded = false
+    state.owner = getAccountSetOwner()
+  },
   setAccountSet(accountSet) {
+    if (!getAccountSetOwner()) return
+    if (state.owner !== getAccountSetOwner()) this.resetContext()
     if (!accountSet || !accountSet.id) return
     if (!state.accountSet || state.accountSet.id !== accountSet.id) state.currentMonth = undefined
     const value = {
@@ -96,14 +119,15 @@ const fmsStore = {
       level: Number(accountSet.level)
     }
     state.accountSet = value
-    writeCachedAccountSet(value)
+    writeCachedAccountSet({ ...value, owner: state.owner })
   },
   loadCurrentMonth() {
-    const accountSetId = state.accountSet && state.accountSet.id
+    const owner = getAccountSetOwner()
+    const accountSetId = this.getAccountSetId
     if (!accountSetId) return Promise.resolve(undefined)
     return FmsClosingPeriodApi.getCurrentMonth(accountSetId).then(response => {
       const currentMonth = response.data
-      if (!state.accountSet || state.accountSet.id !== accountSetId) return undefined
+      if (owner !== getAccountSetOwner() || this.getAccountSetId !== accountSetId) return undefined
       state.currentMonth = currentMonth
       return currentMonth
     })

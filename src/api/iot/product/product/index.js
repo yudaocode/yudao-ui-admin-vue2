@@ -9,6 +9,7 @@ export var DeviceTypeEnum;
 // IoT 协议类型枚举
 export var ProtocolTypeEnum;
 (function(ProtocolTypeEnum) {
+  ProtocolTypeEnum['OPC_UA_CLIENT'] = 'opc_ua_client'
   ProtocolTypeEnum['TCP'] = 'tcp'
   ProtocolTypeEnum['UDP'] = 'udp'
   ProtocolTypeEnum['WEBSOCKET'] = 'websocket'
@@ -27,6 +28,18 @@ export var SerializeTypeEnum;
 })(SerializeTypeEnum || (SerializeTypeEnum = {}))
 // IoT 产品 API
 export const ProductApi = {
+  // 更新产品数据解析脚本
+  updateProductScript(data) {
+    return request({ method: 'put', url: '/iot/product/update-script', data })
+  },
+  // 调试当前编辑内容，不发送到设备
+  debugProductScript(data) {
+    return request({ method: 'post', url: '/iot/product/debug-script', data })
+  },
+  // 同步当前产品的物模型表结构
+  syncProductPropertyTable(id) {
+    return request({ method: 'post', url: '/iot/product/sync-property-table', params: { id }})
+  },
   // 查询产品分页
   getProductPage: async(params) => {
     return await request({ method: 'get', url: `/iot/product/page`, params })

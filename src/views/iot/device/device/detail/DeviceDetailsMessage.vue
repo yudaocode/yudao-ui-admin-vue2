@@ -52,13 +52,24 @@
           <el-switch
             v-model="autoRefresh"
             size="large"
-            width="80"
+            :width="80"
             class="ml-20px"
             inline-prompt
             active-text="定时刷新"
             inactive-text="定时刷新"
             :style="{ '--el-switch-on-color': '#13ce66' }"
           />
+        </el-form-item>
+        <el-form-item>
+          <el-radio-group
+            v-model="rawFilter"
+            size="small"
+            @change="handleQuery"
+          >
+            <el-radio-button label="all">全部</el-radio-button>
+            <el-radio-button label="withRaw">有原始帧</el-radio-button>
+            <el-radio-button label="withoutRaw">无原始帧</el-radio-button>
+          </el-radio-group>
         </el-form-item>
       </el-form>
 
@@ -133,6 +144,33 @@
             <span v-else>{{ scope.row.params }}</span>
           </template>
         </el-table-column>
+        <el-table-column
+          label="原始帧（HEX）"
+          align="center"
+          prop="raw"
+          width="260"
+        >
+          <template slot-scope="{ row }">
+            <div
+              v-if="row.raw"
+              style="display: flex; align-items: center"
+            >
+              <code
+                :title="formatRaw(row.raw)"
+                style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
+              >
+                {{ formatRaw(row.raw) }}
+              </code>
+              <el-button
+                type="text"
+                icon="el-icon-document-copy"
+                title="复制"
+                @click="copyRaw(row.raw)"
+              />
+            </div>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
       </el-table>
 
       <!-- 分页 -->
@@ -150,6 +188,9 @@
 </template>
 <script>
 import '@/views/iot/styles/vue2.css'
+import { base64ToHex } from '@/views/iot/utils/message'
+import { useClipboard } from '@/views/iot/utils/composables'
+import { createIotMessage } from '@/views/iot/utils/ui'
 import IotIcon from '@/views/iot/components/IotIcon.vue'
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { defineComponent as _defineComponent } from 'vue'
@@ -167,11 +208,23 @@ export default /* @__PURE__*/ _defineComponent({
   },
   setup(__props, { expose: __expose }) {
     const props = __props
+    const rawFilter = ref('all')
+    const formatRaw = raw => base64ToHex(raw) ?? raw
+    const copyRaw = async(raw) => {
+      const message = createIotMessage()
+      try {
+        await useClipboard({ legacy: true }).copy(formatRaw(raw))
+        message.success('复制成功')
+      } catch {
+        message.error('复制失败')
+      }
+    }
     // 查询参数
     const queryParams = reactive({
       deviceId: props.deviceId,
       method: undefined,
       upstream: undefined,
+      raw: undefined,
       pageNo: 1,
       pageSize: 10
     })
@@ -193,6 +246,7 @@ export default /* @__PURE__*/ _defineComponent({
       if (!props.deviceId) { return }
       loading.value = true
       try {
+        queryParams.raw = rawFilter.value === 'all' ? undefined : rawFilter.value === 'withRaw'
         const data = (await DeviceApi.getDeviceMessagePage(queryParams)).data
         total.value = data.total
         list.value = data.list
@@ -249,7 +303,7 @@ export default /* @__PURE__*/ _defineComponent({
     __expose({
       refresh
     })
-    const __returned__ = { Icon: IotIcon, props, queryParams, loading, total, list, autoRefresh, get autoRefreshTimer() { return autoRefreshTimer }, set autoRefreshTimer(v) { autoRefreshTimer = v }, methodOptions, getMessageList, handleQuery, refresh, get DICT_TYPE() { return DICT_TYPE }, get formatDate() { return formatDate } }
+    const __returned__ = { rawFilter, formatRaw, copyRaw, Icon: IotIcon, props, queryParams, loading, total, list, autoRefresh, get autoRefreshTimer() { return autoRefreshTimer }, set autoRefreshTimer(v) { autoRefreshTimer = v }, methodOptions, getMessageList, handleQuery, refresh, get DICT_TYPE() { return DICT_TYPE }, get formatDate() { return formatDate } }
     Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
     return __returned__
   }

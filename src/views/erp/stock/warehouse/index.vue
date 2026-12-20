@@ -60,6 +60,15 @@
           icon="el-icon-plus"
           @click="openForm('create')"
         >新增</el-button>
+        <ExcelImportForm
+          v-hasPermi="['erp:warehouse:create']"
+          update-text="是否更新已经存在的仓库数据"
+          title="仓库导入"
+          template-file-name="仓库导入模板.xls"
+          :import-api="importWarehouse"
+          :template-api="importWarehouseTemplate"
+          @success="getList"
+        />
         <el-button
           v-hasPermi="['erp:warehouse:export']"
           type="success"
@@ -206,6 +215,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importWarehouse, importWarehouseTemplate } from '@/api/erp/stock/warehouse'
 import {
   deleteWarehouse,
   exportWarehouse,
@@ -217,7 +228,7 @@ import WarehouseForm from './WarehouseForm.vue'
 
 export default {
   name: 'ErpWarehouse',
-  components: { WarehouseForm },
+  components: { ExcelImportForm, WarehouseForm },
   data() {
     return {
       DICT_TYPE,
@@ -239,6 +250,8 @@ export default {
     this.getList()
   },
   methods: {
+    importWarehouse,
+    importWarehouseTemplate,
     getList() {
       this.loading = true
       return getWarehousePage(this.queryParams)
@@ -284,7 +297,7 @@ export default {
         this.exportLoading = true
         return exportWarehouse(this.queryParams)
       }).then(response => {
-        this.$download.excel(response.data, '仓库.xls')
+        this.$download.excel(response, '仓库.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

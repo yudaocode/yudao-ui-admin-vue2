@@ -277,6 +277,8 @@
 <script>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { parseTime } from '@/utils/ruoyi'
+import { parseId } from '@/utils/id'
+import { checkPermi } from '@/utils/permission'
 import { WmProductSalesApi } from '@/api/mes/wm/productsales'
 import MdClientSelect from '@/views/mes/md/client/components/MdClientSelect.vue'
 import ProductSalesForm from './ProductSalesForm.vue'
@@ -312,10 +314,21 @@ export default {
       }
     }
   },
+  watch: {
+    '$route.query.noticeId': 'openNoticeCreate'
+  },
   mounted() {
     this.getList()
+    this.openNoticeCreate()
   },
   methods: {
+    openNoticeCreate() {
+      const { noticeId, ...query } = this.$route.query
+      const id = parseId(noticeId)
+      if (!id || this.$route.name !== 'MesWmProductSales') return
+      this.$router.replace({ query })
+      if (checkPermi(['mes:wm-product-sales:create'])) this.$refs.form.open('create', undefined, id)
+    },
     parseTime,
     async getList() {
       this.loading = true

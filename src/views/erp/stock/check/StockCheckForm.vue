@@ -78,6 +78,16 @@
           label="盘点产品清单"
           name="item"
         >
+          <ExcelImportForm
+            v-if="!disabled"
+            v-hasPermi="['erp:stock-check:create']"
+            detail
+            title="库存盘点明细导入"
+            template-file-name="库存盘点单明细导入模板.xls"
+            :import-api="importStockCheckItem"
+            :template-api="importStockCheckItemTemplate"
+            @success="handleImportItems"
+          />
           <StockCheckItemForm
             ref="itemForm"
             :items="formData.items"
@@ -103,13 +113,15 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importStockCheckItem, importStockCheckItemTemplate } from '@/api/erp/stock/check'
 import FileUpload from '@/components/FileUpload'
 import { StockCheckApi } from '@/api/erp/stock/check'
 import StockCheckItemForm from './components/StockCheckItemForm.vue'
 
 export default {
   name: 'StockCheckForm',
-  components: { FileUpload, StockCheckItemForm },
+  components: { ExcelImportForm, FileUpload, StockCheckItemForm },
   data() {
     return {
       dialogVisible: false,
@@ -129,6 +141,17 @@ export default {
     }
   },
   methods: {
+    importStockCheckItem,
+    importStockCheckItemTemplate,
+    handleImportItems({ rows }) {
+      if (!rows?.length) return
+      // 追加解析成功的明细，移除新增时的默认空行
+      const items = this.formData.items.filter(item => item.productId)
+      this.formData.items = [...items, ...rows.map(row => ({
+        ...row,
+        productPrice: row.productPrice ?? undefined
+      }))]
+    },
     defaultForm() {
       return {
         id: undefined,
@@ -157,7 +180,10 @@ export default {
         .then((response) => {
           const detail = response.data
           this.formData = Object.assign(this.defaultForm(), detail)
-          this.formData.items = detail.items || []
+          this.formData.items = (detail.items || []).map(row => ({
+            ...row,
+            productPrice: row.productPrice ?? undefined
+          }))
         })
         .finally(() => {
           this.formLoading = false
@@ -176,6 +202,7 @@ export default {
     submitForm() {
       this.$refs.form.validate((valid) => {
         if (!valid) return
+        if (!this.formData.items?.length) return this.$modal.msgWarning('产品明细不能为空')
         const itemForm = this.$refs.itemForm
         const submit = () => {
           this.formLoading = true

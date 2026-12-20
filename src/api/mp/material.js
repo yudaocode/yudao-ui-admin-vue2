@@ -16,3 +16,11 @@ export const deletePermanentMaterial = (id) => {
     method: 'delete'
   })
 }
+
+// 上传图文正文图片，返回微信图片地址
+export function uploadNewsImage(accountId, file) {
+  const data = new FormData()
+  data.append('accountId', accountId)
+  data.append('file', file)
+  return request({ url: '/mp/material/upload-news-image', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

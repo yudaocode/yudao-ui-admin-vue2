@@ -115,6 +115,16 @@
         class="item-card"
       >
         <div slot="header">订单产品清单</div>
+        <ExcelImportForm
+          v-if="!disabled"
+          v-hasPermi="['erp:sale-order:create']"
+          detail
+          title="销售订单明细导入"
+          template-file-name="销售订单明细导入模板.xls"
+          :import-api="importSaleOrderItem"
+          :template-api="importSaleOrderItemTemplate"
+          @success="handleImportItems"
+        />
         <SaleOrderItemForm
           ref="itemForm"
           :items="form.items"
@@ -214,6 +224,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importSaleOrderItem, importSaleOrderItemTemplate } from '@/api/erp/sale/order'
 import FileUpload from '@/components/FileUpload'
 import { getCustomerSimpleList } from '@/api/erp/sale/customer'
 import { getAccountSimpleList } from '@/api/erp/finance/account'
@@ -224,7 +236,7 @@ import SaleOrderItemForm from './components/SaleOrderItemForm.vue'
 
 export default {
   name: 'SaleOrderForm',
-  components: { FileUpload, SaleOrderItemForm },
+  components: { ExcelImportForm, FileUpload, SaleOrderItemForm },
   data() {
     return {
       dialogVisible: false,
@@ -255,6 +267,18 @@ export default {
     }
   },
   methods: {
+    importSaleOrderItem,
+    importSaleOrderItemTemplate,
+    handleImportItems({ rows }) {
+      if (!rows?.length) return
+      // 追加解析成功的明细，移除新增时的默认空行
+      const items = this.form.items.filter(item => item.productId)
+      this.form.items = [...items, ...rows.map(row => ({
+        ...row,
+        taxPercent: row.taxPercent ?? undefined,
+        productPrice: row.productPrice ?? undefined
+      }))]
+    },
     erpPriceInputFormatter,
     defaultForm() {
       return {
@@ -300,13 +324,17 @@ export default {
         .then(([detailResponse, customerResponse, userResponse, accountResponse]) => {
           if (detailResponse) {
             this.form = Object.assign(this.defaultForm(), detailResponse.data)
-            this.form.items = detailResponse.data.items || []
+            this.form.items = (detailResponse.data.items || []).map(row => ({
+              ...row,
+              taxPercent: row.taxPercent ?? undefined,
+              productPrice: row.productPrice ?? undefined
+            }))
           }
           this.customerList = customerResponse.data
           this.userList = userResponse.data
           this.accountList = accountResponse.data
           const defaultAccount = this.accountList.find((item) => item.defaultStatus)
-          if (defaultAccount) this.form.accountId = defaultAccount.id
+          if (!id && defaultAccount) this.form.accountId = defaultAccount.id
           this.calculateTotals()
         })
         .finally(() => {
@@ -344,6 +372,7 @@ export default {
     submitForm() {
       this.$refs.form.validate((valid) => {
         if (!valid) return
+        if (!this.form.items?.length) return this.$modal.msgWarning('产品明细不能为空')
         const itemForm = this.$refs.itemForm
         const submit = () => {
           this.formLoading = true

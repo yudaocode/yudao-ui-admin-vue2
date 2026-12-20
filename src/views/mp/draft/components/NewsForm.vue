@@ -167,8 +167,6 @@ import { createEditorConfig } from '../editor-config'
 import CoverSelect from './CoverSelect.vue'
 import { createEmptyNewsItem } from './types'
 
-const UPLOAD_URL = process.env.VUE_APP_BASE_API + '/admin-api/mp/material/upload-permanent'
-
 export default {
   name: 'NewsForm',
   components: {
@@ -203,11 +201,7 @@ export default {
       return this.newsList[this.activeNewsIndex] || null
     },
     editorConfig() {
-      return createEditorConfig(
-        UPLOAD_URL,
-        this.mpAccountContext.value,
-        message => this.$message.error(message)
-      )
+      return createEditorConfig(this.mpAccountContext.value)
     }
   },
   watch: {

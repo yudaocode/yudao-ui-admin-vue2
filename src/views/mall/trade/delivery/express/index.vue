@@ -230,7 +230,7 @@ export default {
           this.exportLoading = true
           return DeliveryExpressApi.exportDeliveryExpressApi(this.queryParams)
         })
-        .then((response) => download.excel(response.data, '快递公司.xls'))
+        .then((response) => download.excel(response, '快递公司.xls'))
         .catch(() => {})
         .finally(() => {
           this.exportLoading = false

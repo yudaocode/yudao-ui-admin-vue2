@@ -400,7 +400,7 @@ export default {
           this.exportLoading = true
           return StockCheckApi.exportStockCheck(this.queryParams)
         })
-        .then((response) => download.excel(response.data, '库存盘点单.xls'))
+        .then((response) => download.excel(response, '库存盘点单.xls'))
         .catch(() => {})
         .finally(() => {
           this.exportLoading = false

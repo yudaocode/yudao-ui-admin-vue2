@@ -171,6 +171,8 @@ export default {
       accountList: [],
       formData: this.defaultForm(),
       rules: {
+        accountId: [{ required: true, message: '收款账户不能为空', trigger: 'change' }],
+        discountPrice: [{ required: true, message: '优惠金额不能为空', trigger: 'blur' }],
         customerId: [{ required: true, message: '客户不能为空', trigger: 'change' }],
         receiptTime: [{ required: true, message: '收款时间不能为空', trigger: 'change' }]
       }
@@ -202,7 +204,7 @@ export default {
         this.accountList = account.data
         if (!this.formData.accountId) {
           const defaultAccount = this.accountList.find(item => item.defaultStatus)
-          if (defaultAccount) this.formData.accountId = defaultAccount.id
+          if (!detail && defaultAccount) this.formData.accountId = defaultAccount.id
         }
         this.calculateTotals()
       }).finally(() => { this.formLoading = false })
@@ -226,7 +228,8 @@ export default {
     async submitForm() {
       const valid = await new Promise(resolve => this.$refs.form.validate(resolve))
       if (!valid) return
-      await this.$refs.itemForm.validate()
+      if (!this.formData.items?.length) return this.$modal.msgWarning('收款项列表不能为空')
+      if (!this.$refs.itemForm.validate()) return
       this.formLoading = true
       try {
         await (this.formType === 'create'

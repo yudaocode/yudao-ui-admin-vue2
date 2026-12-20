@@ -70,6 +70,7 @@
         </el-tabs>
         <el-form-item>
           <el-button
+            v-hasPermi="['member:config:save']"
             type="primary"
             @click="onSubmit"
           >保存</el-button>

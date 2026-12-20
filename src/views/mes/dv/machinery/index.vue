@@ -160,7 +160,20 @@
             width="180"
           ><template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template></el-table-column>
           <el-table-column
+            label="最近点检时间"
+            align="center"
+            prop="lastCheckTime"
+            width="180"
+          ><template slot-scope="scope">{{ parseTime(scope.row.lastCheckTime) }}</template></el-table-column>
+          <el-table-column
+            label="最近保养时间"
+            align="center"
+            prop="lastMaintenTime"
+            width="180"
+          ><template slot-scope="scope">{{ parseTime(scope.row.lastMaintenTime) }}</template></el-table-column>
+          <el-table-column
             label="操作"
+            fixed="right"
             align="center"
             width="170"
           >

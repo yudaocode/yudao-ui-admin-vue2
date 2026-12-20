@@ -19,7 +19,7 @@
           <el-divider />
           <div class="connection-input">
             <el-input
-              v-model="server"
+              :value="server.split('?')[0] + '?token=****'"
               disabled
             >
               <template slot="prepend">服务地址</template>
@@ -110,8 +110,7 @@ export default {
   name: 'InfraWebSocket',
   data() {
     return {
-      server: (process.env.VUE_APP_BASE_API + '/infra/ws').replace('http', 'ws') +
-        '?token=' + getRefreshToken(),
+      server: new URL(process.env.VUE_APP_BASE_API + '/infra/ws', location.origin).href.replace(/^http/, 'ws'),
       status: 'CLOSED',
       ws: undefined,
       reconnectTimer: undefined,
@@ -196,7 +195,9 @@ export default {
         (this.ws.readyState === WEBSOCKET_CONNECTING || this.ws.readyState === WEBSOCKET_OPEN)) {
         return
       }
-      const socket = new window.WebSocket(this.server)
+      const token = getRefreshToken()
+      if (!token) return this.$message.warning('请先登录')
+      const socket = new window.WebSocket(this.server + '?token=' + encodeURIComponent(token))
       this.ws = socket
       this.status = 'CONNECTING'
       socket.onopen = () => {

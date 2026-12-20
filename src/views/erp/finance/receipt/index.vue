@@ -351,7 +351,7 @@ export default {
       this.$modal.confirm('确定' + action + '该收款单吗？').then(() => FinanceReceiptApi.updateFinanceReceiptStatus(id, status)).then(() => { this.$modal.msgSuccess(action + '成功'); this.getList() }).catch(() => {})
     },
     handleExport() {
-      this.$modal.confirm('是否确认导出所有收款单数据项?').then(() => { this.exportLoading = true; return FinanceReceiptApi.exportFinanceReceipt(this.queryParams) }).then(response => download.excel(response.data, '收款单.xls')).catch(() => {}).finally(() => { this.exportLoading = false })
+      this.$modal.confirm('是否确认导出所有收款单数据项?').then(() => { this.exportLoading = true; return FinanceReceiptApi.exportFinanceReceipt(this.queryParams) }).then(response => download.excel(response, '收款单.xls')).catch(() => {}).finally(() => { this.exportLoading = false })
     },
     formatDate(value) {
       if (!value) return ''

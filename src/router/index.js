@@ -350,6 +350,54 @@ export const constantRoutes = [
     ]
   },
   {
+    path: '/oa',
+    component: Layout,
+    name: 'OaDetail',
+    hidden: true,
+    children: [{
+      path: 'reimbursement/detail/:id',
+      component: (resolve) => require(['@/views/oa/reimbursement/detail/index'], resolve),
+      name: 'OaReimbursementDetail',
+      meta: { title: '费用报销', noCache: true, activeMenu: '/oa/process/reimbursement' }
+    }, {
+      path: 'overtime/detail/:id',
+      component: (resolve) => require(['@/views/oa/overtime/detail/index'], resolve),
+      name: 'OaOvertimeApplyDetail',
+      meta: { title: '加班申请', noCache: true, activeMenu: '/oa/process/overtime' }
+    }, {
+      path: 'leave/detail/:id',
+      component: (resolve) => require(['@/views/oa/leave/detail/index'], resolve),
+      name: 'OaLeaveApplyDetail',
+      meta: { title: '请假申请', noCache: true, activeMenu: '/oa/process/leave' }
+    }, {
+      path: 'regular/detail/:id',
+      component: (resolve) => require(['@/views/oa/regular/detail/index'], resolve),
+      name: 'OaRegularApplyDetail',
+      meta: { title: '转正申请', noCache: true, activeMenu: '/oa/process/regular' }
+    }, {
+      path: 'resign/detail/:id',
+      component: (resolve) => require(['@/views/oa/resign/detail/index'], resolve),
+      name: 'OaResignApplyDetail',
+      meta: { title: '离职申请', noCache: true, activeMenu: '/oa/process/resign' }
+    }, {
+      path: 'discussion/detail/:id',
+      component: (resolve) => require(['@/views/oa/discussion/detail/index'], resolve),
+      name: 'OaDiscussionDetail',
+      meta: { title: '讨论详情', noCache: true, activeMenu: '/oa/discussion/list' }
+    }]
+  },
+  {
+    path: '/fms/voucher-template',
+    component: Layout,
+    hidden: true,
+    children: [{
+      path: 'edit',
+      component: (resolve) => require(['@/views/fms/voucher/create/index'], resolve),
+      name: 'FmsVoucherTemplateEdit',
+      meta: { title: '编辑凭证模板', noCache: true, activeMenu: '/fms/config/voucher-template' }
+    }]
+  },
+  {
     path: '/fms/auxiliary',
     component: Layout,
     name: 'FmsAuxiliaryRoot',

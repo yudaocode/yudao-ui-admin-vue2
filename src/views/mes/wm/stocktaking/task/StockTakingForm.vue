@@ -119,7 +119,7 @@
               <el-date-picker
                 v-model="formData.takingDate"
                 type="date"
-                value-format="yyyy-MM-dd"
+                value-format="timestamp"
                 placeholder="请选择盘点日期"
                 class="wm-w-full"
                 :disabled="isDetail"
@@ -231,6 +231,7 @@
         </el-button>
         <el-button
           v-if="isExecute"
+          v-hasPermi="['mes:wm-stock-taking-task:finish']"
           type="primary"
           :disabled="formLoading"
           @click="handleExecute"
@@ -377,9 +378,15 @@ export default {
     }
     /** 提交操作：表单修改过则先保存，再提交 */
     const handleSubmit = async() => {
+      if (isEditable.value && !await formRef.value.validate().catch(() => false)) return
       try {
         await message.confirm('确认提交该盘点任务？【提交后将不能修改】')
-        formLoading.value = true
+      } catch (error) {
+        if (error === 'cancel' || error === 'close') return
+        throw error
+      }
+      formLoading.value = true
+      try {
         // 1. 编辑模式下，表单有修改时先保存
         if (isEditable.value && JSON.stringify(formData.value) !== originalFormData.value) {
           const data = formData.value;
@@ -390,8 +397,6 @@ export default {
         message.success('提交成功')
         dialogVisible.value = false
         emit('success')
-      } catch {
-        // Keep the current state when the user cancels or the request fails.
       } finally {
         formLoading.value = false
       }

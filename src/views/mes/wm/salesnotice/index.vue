@@ -196,7 +196,7 @@
             <el-button
 
               v-if="scope.row.status === MesWmSalesNoticeStatusEnum.APPROVED"
-              v-hasPermi="['mes:wm-sales-notice:update']"
+              v-hasPermi="['mes:wm-product-sales:create']"
               type="text"
               @click="openForm('finish', scope.row.id)"
             >

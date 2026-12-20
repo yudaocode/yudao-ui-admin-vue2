@@ -23,3 +23,15 @@ export const StockInApi = {
     responseType: 'blob'
   })
 }
+
+// 下载其它入库明细导入模板
+export function importStockInItemTemplate() {
+  return request({ url: '/erp/stock-in/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 其它入库明细导入
+export function importStockInItem(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({ url: '/erp/stock-in/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

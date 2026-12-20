@@ -24,3 +24,13 @@ export function updateUserLevel(data) {
 export function updateUserPoint(data) {
   return request({ url: '/member/user/update-point', method: 'put', data: data })
 }
+
+// 会员选择器分页查询
+export function getUserSelectPage(params) {
+  return request({ url: '/member/user/select-page', method: 'get', params })
+}
+
+// 批量回显已选会员
+export function getUserSelectList(ids) {
+  return request({ url: '/member/user/select-list', method: 'get', params: { ids: ids.join(',') }})
+}

@@ -101,6 +101,10 @@ import { erpPriceInputFormatter, getSumValue } from '@/utils'
 import SaleOutReceiptEnableList from '@/views/erp/sale/out/components/SaleOutReceiptEnableList.vue'
 import SaleReturnRefundEnableList from '@/views/erp/sale/return/components/SaleReturnRefundEnableList.vue'
 
+function toFen(value) {
+  return Math.round(Number(value || 0) * 100)
+}
+
 const ERP_BIZ_TYPE = {
   SALE_OUT: 21,
   SALE_RETURN: 22
@@ -127,6 +131,10 @@ export default {
     handleAddSaleOut(rows) {
       const selectedRows = rows || []
       selectedRows.forEach(row => {
+        if (this.formData.some(item => item.bizType === ERP_BIZ_TYPE.SALE_OUT && String(item.bizId) === String(row.id))) {
+          this.$modal.msgWarning('销售出库单 ' + row.no + ' 已添加')
+          return
+        }
         const receiptedPrice = row.receiptPrice
         this.formData.push({
           bizId: row.id,
@@ -134,7 +142,7 @@ export default {
           bizNo: row.no,
           totalPrice: row.totalPrice,
           receiptedPrice,
-          receiptPrice: row.totalPrice - receiptedPrice
+          receiptPrice: (toFen(row.totalPrice) - toFen(receiptedPrice)) / 100
         })
       })
     },
@@ -148,6 +156,10 @@ export default {
     handleAddSaleReturn(rows) {
       const selectedRows = rows || []
       selectedRows.forEach(row => {
+        if (this.formData.some(item => item.bizType === ERP_BIZ_TYPE.SALE_RETURN && String(item.bizId) === String(row.id))) {
+          this.$modal.msgWarning('销售退货单 ' + row.no + ' 已添加')
+          return
+        }
         const refundPrice = row.refundPrice
         this.formData.push({
           bizId: row.id,
@@ -155,7 +167,7 @@ export default {
           bizNo: row.no,
           totalPrice: -row.totalPrice,
           receiptedPrice: -refundPrice,
-          receiptPrice: -row.totalPrice + refundPrice
+          receiptPrice: (toFen(refundPrice) - toFen(row.totalPrice)) / 100
         })
       })
     },
@@ -176,9 +188,21 @@ export default {
         !Number.isFinite(Number(item.receiptPrice)))
       if (invalid) {
         this.$modal.msgError('本次收款不能为空')
-        return Promise.reject(new Error('invalid receipt items'))
+        return false
       }
-      return Promise.resolve(true)
+      for (const item of this.formData) {
+        const amount = toFen(item.receiptPrice)
+        // 已保存项的已收款金额是保存时的快照，累计金额由后端校验
+        const limit = toFen(item.totalPrice) - (item.id ? 0 : toFen(item.receiptedPrice))
+        const refund = item.bizType === ERP_BIZ_TYPE.SALE_RETURN
+        const min = refund ? limit : 0
+        const max = refund ? 0 : limit
+        if (amount < min || amount > max) {
+          this.$modal.msgError('本次收款应在 ' + (min / 100).toFixed(2) + ' 到 ' + (max / 100).toFixed(2) + ' 之间')
+          return false
+        }
+      }
+      return true
     }
   }
 }

@@ -67,6 +67,16 @@
           size="mini"
           @click="handleAdd"
         >新增</el-button>
+        <ExcelImportForm
+          v-hasPermi="['erp:product-unit:create']"
+          size="mini"
+          update-text="是否更新已经存在的产品单位数据"
+          title="产品单位导入"
+          template-file-name="产品单位导入模板.xls"
+          :import-api="importProductUnit"
+          :template-api="importProductUnitTemplate"
+          @success="getList"
+        />
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -158,6 +168,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importProductUnit, importProductUnitTemplate } from '@/api/erp/product/unit'
 import {
   deleteProductUnit,
   exportProductUnit,
@@ -168,7 +180,7 @@ import ProductUnitForm from './ProductUnitForm.vue'
 
 export default {
   name: 'ErpProductUnit',
-  components: { ProductUnitForm },
+  components: { ExcelImportForm, ProductUnitForm },
   data() {
     return {
       DICT_TYPE,
@@ -190,6 +202,8 @@ export default {
     this.getList()
   },
   methods: {
+    importProductUnit,
+    importProductUnitTemplate,
     getList() {
       this.loading = true
       return getProductUnitPage(this.queryParams).then((response) => {
@@ -214,7 +228,7 @@ export default {
       this.$refs.form.open('update', row.id)
     },
     handleDelete(row) {
-      this.$modal.delConfirm().then(() => {
+      this.$modal.confirm('是否确认删除选中的数据？').then(() => {
         return deleteProductUnit(row.id)
       }).then(() => {
         this.$modal.msgSuccess('删除成功')
@@ -222,11 +236,11 @@ export default {
       }).catch(() => {})
     },
     handleExport() {
-      this.$modal.exportConfirm().then(() => {
+      this.$modal.confirm('是否确认导出数据？').then(() => {
         this.exportLoading = true
         return exportProductUnit(this.queryParams)
       }).then((response) => {
-        this.$download.excel(response.data, '产品单位.xls')
+        this.$download.excel(response, '产品单位.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

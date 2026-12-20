@@ -327,6 +327,7 @@
       </el-button>
       <el-button
         v-if="formType === 'update' && formData.status === MesQcStatusEnum.DRAFT"
+        v-hasPermi="['mes:qc-iqc:finish']"
         type="success"
         :disabled="formLoading"
         @click="handleFinish"

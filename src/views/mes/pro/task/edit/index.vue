@@ -35,6 +35,8 @@
 </template>
 
 <script>
+import { ProWorkOrderApi } from '@/api/mes/pro/workorder'
+import { MesProTaskStatusEnum, MesProWorkOrderStatusEnum, MesProWorkOrderTypeEnum } from '@/views/mes/utils/constants'
 import { ProTaskApi } from '@/api/mes/pro/task'
 import GanttChart from '../components/GanttChart.vue'
 
@@ -61,7 +63,10 @@ export default {
   },
   methods: {
     async loadGanttData() {
-      const response = await ProTaskApi.getGanttTaskList({})
+      const response = await ProTaskApi.getGanttTaskList({
+        status: MesProWorkOrderStatusEnum.CONFIRMED,
+        type: MesProWorkOrderTypeEnum.SELF
+      })
       this.taskList = response.data
     },
     handleTaskUpdate(change) {
@@ -72,13 +77,27 @@ export default {
       if (this.pendingChanges.size === 0) return
       this.formLoading = true
       try {
-        await Promise.all(Array.from(this.pendingChanges.values()).map(change => ProTaskApi.updateTask({
+        // 保存前复核任务和所属工单，避免覆盖编辑期间已经结束的任务
+        const changes = Array.from(this.pendingChanges.values())
+        const checked = await Promise.all(changes.map(async change => {
+          const { data: task } = await ProTaskApi.getTask(change.id)
+          if (!task?.workOrderId || [MesProTaskStatusEnum.FINISHED, MesProTaskStatusEnum.CANCELED].includes(task.status)) return
+          const { data: order } = await ProWorkOrderApi.getWorkOrder(task.workOrderId)
+          if (order?.status === MesProWorkOrderStatusEnum.CONFIRMED && order.type === MesProWorkOrderTypeEnum.SELF) return change
+        }))
+        const updates = checked.filter(Boolean)
+        if (!updates.length) {
+          this.$modal.msgWarning('任务已结束或所属工单不可排产，不能调整')
+          return await this.handleRefresh()
+        }
+        await Promise.all(updates.map(change => ProTaskApi.updateTask({
           id: change.id,
           startTime: change.startTime,
           endTime: change.endTime,
           duration: change.duration
         })))
-        this.$modal.msgSuccess(`已保存 ${this.pendingChanges.size} 条修改`)
+        const skipped = changes.length - updates.length
+        this.$modal.msgSuccess(skipped ? `已保存 ${updates.length} 条，跳过 ${skipped} 条不可排产任务` : `已保存 ${updates.length} 条修改`)
         this.pendingChanges = new Map()
         await this.loadGanttData()
       } finally {

@@ -184,7 +184,7 @@ export default {
         this.exportLoading = true
         return StockApi.exportStock(this.queryParams)
       }).then((response) => {
-        download.excel(response.data, '产品库存.xls')
+        download.excel(response, '产品库存.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

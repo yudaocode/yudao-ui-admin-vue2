@@ -481,7 +481,7 @@ export default {
         this.exportLoading = true
         return exportPurchaseOrder(this.queryParams)
       }).then((response) => {
-        download.excel(response.data, '采购订单.xls')
+        download.excel(response, '采购订单.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

@@ -12,7 +12,18 @@ export const TaskStatusEnum = {
   REJECT: 3, // 审批不通过
   CANCEL: 4, // 已取消
   RETURN: 5, // 已退回
-  APPROVING: 7 // 审批通过中
+  APPROVING: 7, // 审批通过中
+  WAIT_REVISION: 8 // 已退回，等待修改
+}
+
+// 查询待我修改的任务
+export function getTaskRevisionPage(params) {
+  return request({ url: '/bpm/task/revision-page', method: 'get', params })
+}
+
+// 退回修改后重新提交
+export function resubmitTask(data) {
+  return request({ url: '/bpm/task/resubmit', method: 'put', data })
 }
 
 export function getTaskTodoPage(query) {

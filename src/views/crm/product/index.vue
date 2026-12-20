@@ -167,7 +167,7 @@ export default {
     getList() { this.loading = true; return getProductPage(this.queryParams).then((response) => { const page = response.data; this.list = page.list; this.total = page.total }).finally(() => { this.loading = false }) },
     handleQuery() { this.queryParams.pageNo = 1; this.getList() }, resetQuery() { this.$refs.queryForm.resetFields(); this.handleQuery() }, handleAdd() { this.$refs.form.open('create') }, handleUpdate(row) { this.$refs.form.open('update', row.id) }, openDetail(id) { this.$router.push({ name: 'CrmProductDetail', params: { id }}).catch(() => {}) },
     handleDelete(row) { this.$modal.confirm('是否确认删除产品编号为"' + row.id + '"的数据项?').then(() => deleteProduct(row.id)).then(() => { this.$modal.msgSuccess('删除成功'); this.getList() }).catch(() => {}) },
-    handleExport() { this.$modal.confirm('是否确认导出所有产品数据项?').then(() => { this.exportLoading = true; return exportProduct(this.queryParams) }).then((response) => { this.$download.excel(response.data, '产品.xls') }).catch(() => {}).finally(() => { this.exportLoading = false }) }
+    handleExport() { this.$modal.confirm('是否确认导出所有产品数据项?').then(() => { this.exportLoading = true; return exportProduct(this.queryParams) }).then((response) => { this.$download.excel(response, '产品.xls') }).catch(() => {}).finally(() => { this.exportLoading = false }) }
   }
 }
 </script>

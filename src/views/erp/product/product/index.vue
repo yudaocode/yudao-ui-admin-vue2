@@ -57,6 +57,15 @@
           icon="el-icon-plus"
           @click="handleAdd"
         >新增</el-button>
+        <ExcelImportForm
+          v-hasPermi="['erp:product:create']"
+          update-text="是否更新已经存在的产品数据"
+          title="产品导入"
+          template-file-name="产品导入模板.xls"
+          :import-api="importProduct"
+          :template-api="importProductTemplate"
+          @success="getList"
+        />
         <el-button
           v-hasPermi="['erp:product:export']"
           type="success"
@@ -202,6 +211,8 @@
 </template>
 
 <script>
+import ExcelImportForm from '@/components/ExcelImportForm'
+import { importProduct, importProductTemplate } from '@/api/erp/product/product'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import {
@@ -216,7 +227,7 @@ import ProductForm from './ProductForm.vue'
 
 export default {
   name: 'ErpProduct',
-  components: { Treeselect, ProductForm },
+  components: { ExcelImportForm, Treeselect, ProductForm },
   data() {
     return {
       DICT_TYPE,
@@ -240,6 +251,8 @@ export default {
     this.getCategoryList()
   },
   methods: {
+    importProduct,
+    importProductTemplate,
     getList() {
       this.loading = true
       return getProductPage(this.queryParams).then((response) => {
@@ -288,7 +301,7 @@ export default {
         this.exportLoading = true
         return exportProduct(this.queryParams)
       }).then((response) => {
-        this.$download.excel(response.data, '产品.xls')
+        this.$download.excel(response, '产品.xls')
       }).catch(() => {}).finally(() => {
         this.exportLoading = false
       })

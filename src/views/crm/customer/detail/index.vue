@@ -16,39 +16,46 @@
       >编辑</el-button>
       <el-button
         v-if="permissionReady && isOwner"
+        v-hasPermi="['crm:customer:update']"
         type="primary"
         size="small"
         @click="transfer"
       >转移</el-button>
       <el-button
         v-if="permissionReady && canWrite"
+        v-hasPermi="['crm:customer:update']"
         size="small"
         @click="handleUpdateDealStatus"
       >更改成交状态</el-button>
       <el-button
         v-if="customer.lockStatus && permissionReady && isOwner"
+        v-hasPermi="['crm:customer:update']"
         size="small"
         @click="handleUnlock"
       >解锁</el-button>
       <el-button
         v-if="!customer.lockStatus && permissionReady && isOwner"
+        v-hasPermi="['crm:customer:update']"
         size="small"
         @click="handleLock"
       >锁定</el-button>
       <el-button
         v-if="customer.id && !customer.ownerUserId"
+        v-hasPermi="['crm:customer:receive']"
         type="primary"
         size="small"
         @click="handleReceive"
       >领取</el-button>
       <el-button
         v-if="customer.id && !customer.ownerUserId"
+        v-hasPermi="['crm:customer:distribute']"
         type="primary"
         size="small"
         @click="handleDistributeForm"
       >分配</el-button>
       <el-button
         v-if="customer.ownerUserId && permissionReady && isOwner"
+        v-hasPermi="['crm:customer:update']"
         size="small"
         @click="handlePutPool"
       >放入公海</el-button>

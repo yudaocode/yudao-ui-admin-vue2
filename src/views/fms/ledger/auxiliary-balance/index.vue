@@ -241,7 +241,7 @@ export default {
       if (!this.queryParams.auxiliaryTypeId) return
       this.exportLoading = true
       FmsLedgerApi.exportAuxiliaryBalance(this.queryParams).then(response => {
-        this.$download.excel(response.data, buildPeriodFilename('核算项目余额表', this.queryParams.startMonth, this.queryParams.endMonth))
+        this.$download.excel(response, buildPeriodFilename('核算项目余额表', this.queryParams.startMonth, this.queryParams.endMonth))
       }).finally(() => { this.exportLoading = false })
     }
   }

@@ -53,9 +53,10 @@ export function deleteNoticeList(ids) {
 }
 
 // 推送公告
-export function pushNotice(id) {
+export function pushNotice(id, transport = 'WEBSOCKET') {
   return request({
-    url: '/system/notice/push?id=' + id,
+    url: '/system/notice/push',
+    params: { id, transport },
     method: 'post'
   })
 }

@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-row :gutter="20">
-      <el-col :span="16">
+      <el-col :span="isUpdate ? 24 : 16">
         <el-card shadow="never">
           <div slot="header">申请信息</div>
           <el-form
@@ -72,7 +72,10 @@
           </el-form>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col
+        v-if="!isUpdate"
+        :span="8"
+      >
         <el-card shadow="never">
           <div slot="header">审批流程</div>
           <ProcessInstanceTimeline
@@ -88,7 +91,8 @@
 </template>
 
 <script>
-import { createLeave, getLeave } from '@/api/bpm/leave'
+import { parseId } from '@/utils/id'
+import { createLeave, getLeave, updateLeave } from '@/api/bpm/leave'
 import { getProcessDefinition } from '@/api/bpm/definition'
 import { getApprovalDetail } from '@/api/bpm/processInstance'
 import { DICT_TYPE, getDictDatas } from '@/utils/dict'
@@ -102,6 +106,8 @@ export default {
   },
   data() {
     return {
+      isUpdate: this.$route.query.type === 'update',
+      originalData: null,
       formLoading: false,
       processDefinitionId: '',
       activityNodes: [],
@@ -143,6 +149,16 @@ export default {
   },
   methods: {
     async init() {
+      const id = parseId(this.$route.query.id)
+      if (!id && (this.isUpdate || this.$route.query.id !== undefined)) {
+        this.$message.error('无效的请假编号')
+        this.$tab.closePage()
+        return
+      }
+      if (this.isUpdate) {
+        await this.loadLeave(id)
+        return
+      }
       const response = await getProcessDefinition(undefined, 'oa_leave')
       const definition = response.data
       if (!definition) {
@@ -151,8 +167,8 @@ export default {
       }
       this.processDefinitionId = definition.id
       this.startUserSelectTasks = definition.startUserSelectTasks
-      if (this.$route.query.id) {
-        await this.loadLeave(this.$route.query.id)
+      if (id) {
+        await this.loadLeave(id)
       }
       await this.getApprovalDetail()
     },
@@ -162,7 +178,7 @@ export default {
         const response = await getLeave(id)
         const data = response.data
         if (!data) {
-          this.$message.error('重新发起请假失败，原因：请假数据不存在')
+          this.$message.error('请假数据不存在')
           return
         }
         this.form = {
@@ -171,6 +187,7 @@ export default {
           startTime: data.startTime,
           endTime: data.endTime
         }
+        this.originalData = { ...this.form, id }
       } finally {
         this.formLoading = false
       }
@@ -249,6 +266,22 @@ export default {
       }
       this.$refs.form.validate(async(valid) => {
         if (!valid) {
+          return
+        }
+        if (this.isUpdate) {
+          if (!this.originalData) return
+          const data = { id: this.originalData.id }
+          Object.keys(this.form).forEach(field => {
+            if (this.form[field] !== this.originalData[field]) data[field] = this.form[field]
+          })
+          this.formLoading = true
+          try {
+            await updateLeave(data)
+            this.$modal.msgSuccess('保存成功')
+            this.$tab.closePage(() => this.$router.back())
+          } finally {
+            this.formLoading = false
+          }
           return
         }
         if (!this.validateStartUserSelectAssignees()) {

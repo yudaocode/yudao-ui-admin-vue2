@@ -23,3 +23,15 @@ export const StockCheckApi = {
     responseType: 'blob'
   })
 }
+
+// 下载库存盘点明细导入模板
+export function importStockCheckItemTemplate() {
+  return request({ url: '/erp/stock-check/get-import-template', method: 'get', responseType: 'blob' })
+}
+
+// 库存盘点明细导入
+export function importStockCheckItem(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({ url: '/erp/stock-check/import', method: 'post', data, headers: { 'Content-Type': 'multipart/form-data' }})
+}

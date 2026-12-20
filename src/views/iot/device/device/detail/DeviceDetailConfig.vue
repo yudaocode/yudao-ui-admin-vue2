@@ -24,6 +24,7 @@
         <el-button
           v-if="isEditing"
           key="config-save"
+          v-hasPermi="['iot:device:update']"
           type="primary"
           :disabled="hasJsonError"
           @click="saveConfig"
@@ -33,11 +34,13 @@
         <el-button
           v-else
           key="config-edit"
+          v-hasPermi="['iot:device:update']"
           @click="enableEdit"
         >编辑</el-button>
         <el-button
           v-if="!isEditing"
           key="config-push"
+          v-hasPermi="['iot:device:message-send']"
           type="success"
           :loading="pushLoading"
           @click="handleConfigPush"

@@ -106,7 +106,7 @@ export default {
   watch: {
     '$route.params.id': {
       handler(id) {
-        if (this.$route.name !== 'OaDiscussionDetail' || !id) return
+        if (this.$route.name !== 'OaDiscussionDetail' || !parseId(id)) return
         this.detail = undefined
         this.loading = true
         // 只有进入页面时记录访问

@@ -135,7 +135,8 @@ export default {
   methods: {
     async getDetail() {
       if (this.$route.name === 'ProductSpuDetail') this.isDetail = true
-      const id = this.$route.params.id
+      const view = this.$route
+      const id = view.params.id
       if (!id) return
       this.formLoading = true
       try {
@@ -157,11 +158,16 @@ export default {
           }
         })
         this.formData = data
+      } catch (error) {
+        if (this.$route.fullPath === view.fullPath) this.close()
+        else this.$store.dispatch('tagsView/delView', view)
+        throw error
       } finally {
         this.formLoading = false
       }
     },
     async submitForm() {
+      if (this.formLoading || (this.$route.params.id && !this.formData.id)) return
       this.formLoading = true
       try {
         await this.$refs.infoRef.validate()
