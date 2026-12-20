@@ -50,7 +50,7 @@ service.interceptors.request.use(config => {
     }
     // 只有登录时，才设置 visit-tenant-id 访问租户
     const visitTenantId = getVisitTenantId()
-    if (config.headers.Authorization && visitTenantId) {
+    if (config.isVisitTenant !== false && config.headers.Authorization && visitTenantId) {
       config.headers['visit-tenant-id'] = visitTenantId
     }
   }
