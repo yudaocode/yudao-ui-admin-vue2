@@ -140,10 +140,11 @@ export function smsResetPassword(data) {
 }
 
 // 刷新访问令牌
-export function refreshToken() {
+export function refreshToken(refreshTokenValue = getRefreshToken()) {
   return service({
-    url: '/system/auth/refresh-token?refreshToken=' + getRefreshToken(),
-    method: 'post'
+    url: '/system/auth/refresh-token?refreshToken=' + refreshTokenValue,
+    method: 'post',
+    headers: { isToken: false }
   })
 }
 

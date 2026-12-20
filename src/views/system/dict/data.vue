@@ -208,7 +208,7 @@
     <!-- 表单弹窗：添加/修改 -->
     <DictDataForm
       ref="formRef"
-      @success="getList"
+      @success="handleFormSuccess"
     />
   </div>
 </template>
@@ -248,9 +248,12 @@ export default {
         status: undefined
       },
       // 选中行
-      checkedIds: [],
-      // 数据字典
-      statusDictDatas: getDictDatas(DICT_TYPE.COMMON_STATUS)
+      checkedIds: []
+    }
+  },
+  computed: {
+    statusDictDatas() {
+      return getDictDatas(DICT_TYPE.COMMON_STATUS)
     }
   },
   created() {
@@ -289,6 +292,23 @@ export default {
       this.queryParams.dictType = this.defaultDictType
       this.handleQuery()
     },
+    /** 刷新字典缓存：字典变更后，让其它页面读取到最新数据 */
+    refreshDictCache() {
+      return this.$store.dispatch('dict/loadDictDatas')
+    },
+    /** 添加/修改成功 */
+    async handleFormSuccess() {
+      try {
+        await this.refreshDictCache()
+      } catch (error) {
+        console.error('刷新字典缓存失败:', error)
+      }
+      try {
+        await this.getList()
+      } catch (error) {
+        console.error('刷新字典列表失败:', error)
+      }
+    },
     /** 新增按钮操作 */
     handleAdd() {
       this.$refs.formRef.open('create', undefined, this.queryParams.dictType)
@@ -302,8 +322,17 @@ export default {
       const ids = row.id
       this.$modal.confirm('是否确认删除字典编码为"' + ids + '"的数据项?').then(function() {
         return deleteDictData(ids)
-      }).then(() => {
-        this.getList()
+      }).then(async() => {
+        try {
+          await this.refreshDictCache()
+        } catch (error) {
+          console.error('刷新字典缓存失败:', error)
+        }
+        try {
+          await this.getList()
+        } catch (error) {
+          console.error('刷新字典列表失败:', error)
+        }
         this.$modal.msgSuccess('删除成功')
       }).catch(() => {})
     },
@@ -316,8 +345,17 @@ export default {
       await this.$modal.confirm('是否确认批量删除选中的字典数据?')
       try {
         await deleteDictDataList(this.checkedIds)
+        try {
+          await this.refreshDictCache()
+        } catch (error) {
+          console.error('刷新字典缓存失败:', error)
+        }
         this.checkedIds = []
-        await this.getList()
+        try {
+          await this.getList()
+        } catch (error) {
+          console.error('刷新字典列表失败:', error)
+        }
         this.$modal.msgSuccess('删除成功')
       } catch {
         // 取消操作或请求失败时保留当前状态

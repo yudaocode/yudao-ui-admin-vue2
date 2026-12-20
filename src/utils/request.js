@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { Message, MessageBox, Notification } from 'element-ui'
 import store from '@/store'
-import { getAccessToken, getRefreshToken, getTenantId, setToken, getVisitTenantId } from '@/utils/auth'
+import { getAccessToken, getRefreshToken, getTenantId, setToken, getVisitTenantId, removeToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import { getPath, getTenantEnable } from '@/utils/ruoyi'
 import { refreshToken } from '@/api/login'
@@ -20,6 +20,11 @@ export const isRelogin = { show: false }
 let requestList = []
 // 是否正在刷新中
 let isRefreshToken = false
+let tokenVersion = 0
+
+export function getTokenVersion() {
+  return tokenVersion
+}
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
@@ -135,36 +140,61 @@ service.interceptors.response.use(async res => {
   if (ignoreMsgs.indexOf(msg) !== -1) { // 如果是忽略的错误码，直接返回 msg 异常
     return Promise.reject(msg)
   } else if (code === 401) {
+    if (res.config._authRetried) {
+      return Promise.reject(new Error(msg))
+    }
     // 匿名登录请求失败时直接返回，不刷新旧令牌或弹出旧账号的退出确认。
     if (res.config.headers?.isToken === false) return Promise.reject(new Error(msg))
     // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
     if (!isRefreshToken) {
-      isRefreshToken = true
+      const sessionRefreshToken = getRefreshToken()
+      const sessionAccessToken = getAccessToken()
       // 1. 如果获取不到刷新令牌，则只能执行登出操作
-      if (!getRefreshToken()) {
+      if (!sessionRefreshToken) {
         return handleAuthorized()
       }
+      isRefreshToken = true
       // 2. 进行刷新访问令牌
+      let refreshTokenRes
       try {
-        const refreshTokenRes = await refreshToken()
-        // 2.1 刷新成功，则回放队列的请求 + 当前请求
+        refreshTokenRes = await refreshToken(sessionRefreshToken)
+        // 其它标签页可能已经切换账号，旧会话不能覆盖新账号的令牌
+        if (getRefreshToken() !== sessionRefreshToken || getAccessToken() !== sessionAccessToken) {
+          throw new Error('登录会话已切换')
+        }
         setToken(refreshTokenRes.data)
-        requestList.forEach(cb => cb())
-        return service(res.config)
+        tokenVersion += 1
       } catch (e) { // 为什么需要 catch 异常呢？刷新失败时，请求因为 Promise.reject 触发异常。
-        // 2.2 刷新失败，只回放队列的请求
-        requestList.forEach(cb => cb())
-        // 提示是否要登出。即不回放当前请求！不然会形成递归
-        return handleAuthorized()
-      } finally {
+        // 2.2 刷新失败，拒绝队列中的请求，避免带着过期令牌重复请求
+        requestList.forEach(cb => cb(e))
         requestList = []
         isRefreshToken = false
+        if (getRefreshToken() !== sessionRefreshToken || getAccessToken() !== sessionAccessToken) {
+          return Promise.reject(e)
+        }
+        return handleAuthorized()
       }
+      // 2.1 刷新成功后先释放刷新锁，再回放队列和当前请求
+      const pendingRequests = requestList
+      requestList = []
+      isRefreshToken = false
+      pendingRequests.forEach(cb => cb())
+      res.config._authRetried = true
+      return service(res.config)
     } else {
       // 添加到队列，等待刷新获取到新的令牌
-      return new Promise(resolve => {
-        requestList.push(() => {
+      return new Promise((resolve, reject) => {
+        requestList.push(error => {
+          if (error) {
+            reject(error)
+            return
+          }
+          if (res.config._authRetried) {
+            reject(new Error('登录请求重试失败'))
+            return
+          }
           res.config.headers['Authorization'] = 'Bearer ' + getAccessToken() // 让每个请求携带自定义token 请根据实际情况自行修改
+          res.config._authRetried = true
           resolve(service(res.config))
         })
       })
@@ -253,10 +283,12 @@ function handleAuthorized() {
       type: 'warning'
     }
     ).then(() => {
+      store.commit('SET_ROLES', [])
+      store.commit('SET_PERMISSIONS', [])
+      store.commit('SET_DEPT_ID', undefined)
+      removeToken()
       isRelogin.show = false
-      store.dispatch('LogOut').then(() => {
-        location.href = getPath('/index')
-      })
+      location.href = getPath('/index')
     }).catch(() => {
       isRelogin.show = false
     })

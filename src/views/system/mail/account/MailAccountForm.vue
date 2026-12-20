@@ -2,6 +2,9 @@
   <el-dialog
     :title="dialogTitle"
     :visible.sync="dialogVisible"
+    :show-close="!formLoading"
+    :close-on-click-modal="false"
+    :close-on-press-escape="!formLoading"
     width="560px"
     append-to-body
   >
@@ -53,6 +56,18 @@
       /></el-form-item>
       <el-form-item label="是否开启 SSL"><el-switch v-model="formData.sslEnable" /></el-form-item>
       <el-form-item label="是否开启 STARTTLS"><el-switch v-model="formData.starttlsEnable" /></el-form-item>
+      <el-form-item
+        label="SMTP 读取超时"
+        prop="timeout"
+      >
+        <el-input-number
+          v-model="formData.timeout"
+          :min="0"
+          :max="65535"
+          :precision="0"
+        />
+        <span style="margin-left: 8px">毫秒，0 表示不限制</span>
+      </el-form-item>
     </el-form>
     <div
       slot="footer"
@@ -62,7 +77,10 @@
         type="primary"
         :loading="formLoading"
         @click="submitForm"
-      >确 定</el-button><el-button @click="dialogVisible = false">取 消</el-button>
+      >确 定</el-button><el-button
+        :disabled="formLoading"
+        @click="dialogVisible = false"
+      >取 消</el-button>
     </div>
   </el-dialog>
 </template>
@@ -80,6 +98,7 @@ export default {
       dialogTitle: '',
       formType: 'create',
       formLoading: false,
+      openSequence: 0,
       formData: this.defaultForm(),
       formRules: {
         mail: [
@@ -103,6 +122,9 @@ export default {
             trigger: 'blur'
           }
         ],
+        timeout: [
+          { required: true, message: 'SMTP 读取超时不能为空', trigger: 'change' }
+        ],
         port: [
           {
             required: true,
@@ -123,10 +145,13 @@ export default {
         host: '',
         port: 465,
         sslEnable: true,
-        starttlsEnable: false
+        starttlsEnable: false,
+        timeout: 0
       }
     },
     open(type, id) {
+      const sequence = ++this.openSequence
+      this.formLoading = false
       this.dialogVisible = true
       this.formType = type || 'create'
       this.dialogTitle =
@@ -137,16 +162,27 @@ export default {
         this.formLoading = true
         getMailAccount(id)
           .then((response) => {
-            this.formData = response.data
+            if (sequence !== this.openSequence) return
+            if (!response.data) {
+              this.$modal.msgError('邮箱账号不存在')
+              this.dialogVisible = false
+              return
+            }
+            this.formData = { ...response.data, timeout: response.data.timeout ?? 0 }
+          })
+          .catch(() => {
+            if (sequence === this.openSequence) this.dialogVisible = false
           })
           .finally(() => {
-            this.formLoading = false
+            if (sequence === this.openSequence) this.formLoading = false
           })
       }
     },
     submitForm() {
+      if (this.formLoading) return
       this.$refs.form.validate((valid) => {
         if (!valid) return
+        const sequence = this.openSequence
         this.formLoading = true
         const request =
           this.formType === 'create'
@@ -154,14 +190,16 @@ export default {
             : updateMailAccount(this.formData)
         request
           .then(() => {
+            if (sequence !== this.openSequence) return
             this.$modal.msgSuccess(
               this.formType === 'create' ? '新增成功' : '修改成功'
             )
             this.dialogVisible = false
             this.$emit('success')
           })
+          .catch(() => {})
           .finally(() => {
-            this.formLoading = false
+            if (sequence === this.openSequence) this.formLoading = false
           })
       })
     }

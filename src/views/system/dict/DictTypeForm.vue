@@ -84,12 +84,16 @@ export default {
       formType: 'create',
       formLoading: false,
       formData: this.defaultForm(),
-      statusDictDatas: getDictDatas(DICT_TYPE.COMMON_STATUS),
       formRules: {
         name: [{ required: true, message: '字典名称不能为空', trigger: 'blur' }],
         type: [{ required: true, message: '字典类型不能为空', trigger: 'blur' }],
         status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
       }
+    }
+  },
+  computed: {
+    statusDictDatas() {
+      return getDictDatas(DICT_TYPE.COMMON_STATUS)
     }
   },
   methods: {

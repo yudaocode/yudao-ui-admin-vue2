@@ -1,5 +1,7 @@
 import { getSimpleDictDataList } from '@/api/system/dict/data'
 
+let loadSequence = 0
+
 const state = {
   /**
    * 数据字典 MAP
@@ -16,12 +18,16 @@ const mutations = {
 }
 
 const actions = {
-  loadDictDatas({ commit }) {
-    getSimpleDictDataList().then(response => {
+  loadDictDatas({ commit }, { clearOnFailure = false } = {}) {
+    const sequence = ++loadSequence
+    return getSimpleDictDataList().then(response => {
       // 如果未加载到数据，则直接返回
       if (!response || !response.data) {
+        if (clearOnFailure && sequence === loadSequence) commit('SET_DICT_DATAS', {})
         return
       }
+      // 仅应用最后一次请求，避免旧响应覆盖新缓存
+      if (sequence !== loadSequence) return
       // 设置数据
       const dictDataMap = {}
       response.data.forEach(dictData => {
@@ -40,6 +46,11 @@ const actions = {
       })
       // 存储到 Store 中
       commit('SET_DICT_DATAS', dictDataMap)
+    }, error => {
+      // 普通刷新保留上一次成功缓存，登录初始化失败时清理旧用户字典
+      if (clearOnFailure && sequence === loadSequence) commit('SET_DICT_DATAS', {})
+      console.error('字典缓存刷新失败:', error)
+      return Promise.reject(error)
     })
   }
 }

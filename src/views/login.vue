@@ -637,7 +637,8 @@ export default {
           // 发起登陆
           // console.log("发起登录", this.loginForm);
           this.$store.dispatch(this.loginForm.loginType === 'sms' ? 'SmsLogin' : 'Login', this.loginForm).then(() => {
-            this.$router.push({ path: this.redirect || '/' }).catch(() => {
+            return this.$router.push({ path: this.redirect || '/' }).finally(() => {
+              this.loading = false
             })
           }).catch(() => {
             this.loading = false
@@ -719,7 +720,8 @@ export default {
         }).then(res => {
           // 注册即登录：设置 token 并跳转
           setToken(res.data)
-          this.$router.push({ path: this.redirect || '/' }).catch(() => {
+          return this.$router.push({ path: this.redirect || '/' }).finally(() => {
+            this.loading = false
           })
         }).catch(() => {
           this.loading = false

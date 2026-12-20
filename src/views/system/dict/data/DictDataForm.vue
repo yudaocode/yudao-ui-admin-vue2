@@ -124,7 +124,6 @@ export default {
       formType: 'create',
       formLoading: false,
       formData: this.defaultForm(),
-      statusDictDatas: getDictDatas(DICT_TYPE.COMMON_STATUS),
       colorTypeOptions: [
         { value: 'default', label: '默认' },
         { value: 'primary', label: '主要' },
@@ -139,6 +138,11 @@ export default {
         sort: [{ required: true, message: '数据顺序不能为空', trigger: 'blur' }],
         status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
       }
+    }
+  },
+  computed: {
+    statusDictDatas() {
+      return getDictDatas(DICT_TYPE.COMMON_STATUS)
     }
   },
   methods: {

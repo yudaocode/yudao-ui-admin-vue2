@@ -11,6 +11,9 @@
     <el-dialog
       :title="title"
       :visible.sync="open"
+      :show-close="!uploading"
+      :close-on-click-modal="false"
+      :close-on-press-escape="!uploading"
       width="800px"
       append-to-body
       @opened="modalOpened"
@@ -112,6 +115,8 @@
           <el-button
             type="primary"
             size="small"
+            :loading="uploading"
+            :disabled="uploading"
             @click="uploadImg()"
           >提 交</el-button>
         </el-col>
@@ -122,6 +127,7 @@
 
 <script>
 import store from '@/store'
+import { generateUUID } from '@/utils'
 import { VueCropper } from 'vue-cropper'
 import { updateUserProfile } from '@/api/system/user/profile'
 import { updateFile } from '@/api/infra/file'
@@ -140,6 +146,9 @@ export default {
       open: false,
       // 是否显示cropper
       visible: false,
+      uploading: false,
+      uploadSequence: 0,
+      uploadTimer: null,
       // 弹出层标题
       title: '修改头像',
       options: {
@@ -152,9 +161,18 @@ export default {
       previews: {}
     }
   },
+  beforeDestroy() {
+    this.uploadSequence += 1
+    clearTimeout(this.uploadTimer)
+    this.uploadTimer = null
+  },
   methods: {
     // 编辑头像
     editCropper() {
+      this.uploadSequence += 1
+      clearTimeout(this.uploadTimer)
+      this.uploadTimer = null
+      this.uploading = false
       this.open = true
     },
     // 打开弹出层结束时的回调
@@ -190,24 +208,68 @@ export default {
       }
     },
     // 上传图片
-    async uploadImg() {
+    uploadImg() {
+      if (this.uploading) return
+      const sequence = ++this.uploadSequence
+      this.uploading = true
+      const uploadTimer = setTimeout(() => {
+        if (sequence !== this.uploadSequence || !this.uploading) return
+        this.uploadSequence += 1
+        this.uploading = false
+        if (this.uploadTimer === uploadTimer) this.uploadTimer = null
+        this.$modal.msgError('头像裁剪失败，请重试')
+      }, 15000)
+      this.uploadTimer = uploadTimer
       try {
+        if (!this.$refs.cropper) {
+          this.$modal.msgError('头像裁剪器尚未准备好，请稍后重试')
+          clearTimeout(this.uploadTimer)
+          this.uploadTimer = null
+          this.uploading = false
+          return
+        }
         this.$refs.cropper.getCropBlob(async(data) => {
-          // 先上传文件
-          const response = await updateFile({ file: data, directory: 'user/avatar' })
-          const avatar = response.data
+          try {
+            if (sequence !== this.uploadSequence) return
+            if (!data) {
+              this.$modal.msgError('头像裁剪失败，请重试')
+              return
+            }
+            // 裁剪结果为 Blob，使用唯一文件名避免同名头像相互覆盖
+            const suffix = data.type === 'image/jpeg' ? 'jpg' : data.type === 'image/webp' ? 'webp' : 'png'
+            const file = new File([data], `avatar_${generateUUID()}.${suffix}`, { type: data.type })
+            const response = await updateFile({ file, directory: 'user/avatar' })
+            const avatar = response.data
 
-          // 然后更新用户信息
-          await updateUserProfile({ avatar })
+            // 然后更新用户信息
+            if (sequence !== this.uploadSequence) return
+            await updateUserProfile({ avatar })
 
-          this.open = false
-          store.commit('SET_AVATAR', avatar)
-          this.$modal.msgSuccess('修改成功')
-          this.visible = false
+            if (sequence !== this.uploadSequence) return
+            this.open = false
+            store.commit('SET_AVATAR', avatar)
+            this.$modal.msgSuccess('修改成功')
+            this.visible = false
+          } catch (error) {
+            if (sequence !== this.uploadSequence) return
+            console.error('头像上传失败:', error)
+            this.$modal.msgError('头像上传失败，请重试')
+          } finally {
+            if (this.uploadTimer === uploadTimer) {
+              clearTimeout(uploadTimer)
+              this.uploadTimer = null
+            }
+            if (sequence === this.uploadSequence) this.uploading = false
+          }
         })
       } catch (error) {
-        console.error('头像上传失败:', error)
+        if (this.uploadTimer === uploadTimer) {
+          clearTimeout(uploadTimer)
+          this.uploadTimer = null
+        }
+        console.error('头像裁剪失败:', error)
         this.$modal.msgError('头像上传失败，请重试')
+        this.uploading = false
       }
     },
     // 实时预览
@@ -216,6 +278,10 @@ export default {
     },
     // 取消截图，关闭对话框
     closeDialog() {
+      this.uploadSequence += 1
+      clearTimeout(this.uploadTimer)
+      this.uploadTimer = null
+      this.uploading = false
       this.options.img = store.getters.avatar
     }
   }
