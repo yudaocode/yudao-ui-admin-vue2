@@ -1258,10 +1258,10 @@
   resolved "https://registry.npmmirror.com/@livekit/mutex/-/mutex-1.1.1.tgz#72492b611d55be8130ba2271b7a436d94b1bc6d4"
   integrity sha512-EsshAucklmpuUAfkABPxJNhzj9v2sG7JuzFDL4ML1oJQSV14sqrpTYnsaOudMAw9yOaW53NU3QQTlUQoRs4czw==
 
-"@livekit/protocol@1.45.8":
-  version "1.45.8"
-  resolved "https://registry.npmmirror.com/@livekit/protocol/-/protocol-1.45.8.tgz#8314925fcd285f3fe5e3cc3b38110dbc4ed77d8f"
-  integrity sha512-Q+l57E7w/xxOBFVWzdX5rkAZO7ffyF+rlDzNUYq2SU114+5aTyCq+PK4unaEVDNd4952Af7wteKr3sOgasGuaA==
+"@livekit/protocol@1.56.0":
+  version "1.56.0"
+  resolved "https://registry.npmjs.org/@livekit/protocol/-/protocol-1.56.0.tgz#bb7d0481011368a6f3c83ac551132e40d5234532"
+  integrity sha512-HpC/MAyqfKLXZvQFjrtnQAOl809RUfAARxyThyrgACOvo4hh3oONOidHcwSqCT1MlyHtfWGqK7OnxnFVm93QAg==
   dependencies:
     "@bufbuild/protobuf" "^1.10.0"
 
@@ -1473,6 +1473,11 @@
   version "1.2.4"
   resolved "https://registry.npmmirror.com/@types/range-parser/-/range-parser-1.2.4.tgz"
   integrity sha512-EEhsLsD6UsDM1yFhAvy0Cjr6VwmpMWqFBCb9w07wVugF7w9nfajxLuVmngTIpgS6svCnm6Vaw+MZhoDCKnOfsw==
+
+"@types/sdp-transform@^2.15.0":
+  version "2.15.0"
+  resolved "https://registry.npmjs.org/@types/sdp-transform/-/sdp-transform-2.15.0.tgz#f59a33ec631374794c2affc4c63ef60613285983"
+  integrity sha512-ikIFF0EaYt/2XetIYYVeMj6SB52oVXFasJUXDzWHgzNJS5ep2Pbsu7f8f3Za+dEie8HQtt3Zr9mHYBpWT0XgxQ==
 
 "@types/serve-static@*":
   version "1.15.0"
@@ -7240,20 +7245,22 @@ listr2@^4.0.5:
     through "^2.3.8"
     wrap-ansi "^7.0.0"
 
-livekit-client@^2.18.9:
-  version "2.19.1"
-  resolved "https://registry.npmmirror.com/livekit-client/-/livekit-client-2.19.1.tgz#e5012a4308a73f8f1d4231cb6f5b096df8519979"
-  integrity sha512-knwEuozt3d7optuUMvw+0PGrV/68GWXrTdAefezOM51Dk8QLb28qOm73UMSSQET58gUqelxqU1afchd2YyPKnQ==
+livekit-client@^2.26.3:
+  version "2.26.3"
+  resolved "https://registry.npmjs.org/livekit-client/-/livekit-client-2.26.3.tgz#dc1304f824ae21180a8a9cfd5e1d06cd144928c0"
+  integrity sha512-KCSbg8+TLPjTMmGRs2orkpnqigpRheJO6l/gBmhjYDfUj6owe2uRi8T9eRUdKpen4uQ5u/Qb+9sZ8ckEvtJ39g==
   dependencies:
     "@livekit/mutex" "1.1.1"
-    "@livekit/protocol" "1.45.8"
+    "@livekit/protocol" "1.56.0"
+    "@types/sdp-transform" "^2.15.0"
     events "^3.3.0"
     jose "^6.1.0"
     loglevel "^1.9.2"
+    machina "^7.0.0"
     sdp-transform "^2.15.0"
     tslib "2.8.1"
     typed-emitter "^2.1.0"
-    webrtc-adapter "9.0.5"
+    webrtc-adapter "9.0.6"
 
 loader-fs-cache@^1.0.0:
   version "1.0.3"
@@ -7449,6 +7456,11 @@ m3u8-parser@2.1.0:
   version "2.1.0"
   resolved "https://registry.npmmirror.com/m3u8-parser/-/m3u8-parser-2.1.0.tgz"
   integrity sha512-WbEpQ2FUaNGbJ0YanSeyj9D9ruu4FUvz+ZvebIzI2bSME+PUwcPXO1kKXZkjcPUAFruDikoOI5fWQNIA6JCCOQ==
+
+machina@^7.0.0:
+  version "7.0.1"
+  resolved "https://registry.npmjs.org/machina/-/machina-7.0.1.tgz#859ad49203a5e194ed6bd1f6ef102c308bf6b839"
+  integrity sha512-0Xkgs8NeBvO2hW6bjJT8ewLWrMfh1haMPstaghpASWjXkLjRhtDiaJG1Kb7mslaOHxZYxpH7PIjpmirRVYbMMA==
 
 magic-string@^0.25.7:
   version "0.25.9"
@@ -11735,10 +11747,10 @@ webpack@^4.0.0:
     watchpack "^1.7.4"
     webpack-sources "^1.4.1"
 
-webrtc-adapter@9.0.5:
-  version "9.0.5"
-  resolved "https://registry.npmmirror.com/webrtc-adapter/-/webrtc-adapter-9.0.5.tgz#fb036c3db06e1a0d86c264da649e130187783b3f"
-  integrity sha512-U9vjByy/sK2OMXu5mmfuZFKTMIUQe34c0JXRO+oDrxJTsntdYT2iIFwYMOV7HhMTuktcZLGf2W1N/OcSf9ssWg==
+webrtc-adapter@9.0.6:
+  version "9.0.6"
+  resolved "https://registry.npmjs.org/webrtc-adapter/-/webrtc-adapter-9.0.6.tgz#d89ce0d7b6b8b49f07bdbd1273074006744905a6"
+  integrity sha512-CHbl2ZQbxx164IgWRgzJno4hWtM4tFbRam1QfI3Yxhs3w/DvqluVxVWeXs3oL5/fbGkSNLKo0Ty5MgUWceNhog==
   dependencies:
     sdp "^3.2.0"
 
